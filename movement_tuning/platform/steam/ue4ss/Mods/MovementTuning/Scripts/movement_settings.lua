@@ -46,6 +46,10 @@ M.REALISM = { key = "Realism", options = { NO_REALISM, "Realistic", HYPER }, def
 -- so that a player who updates keeps the enemies they know.
 M.ENEMY_ATTACKS = { key = "EnemyAttacks", min = M.MIN, max = M.MAX, step = M.STEP, default = 1 }
 M.ENEMY_MOVEMENT = { key = "EnemyMovement", min = M.MIN, max = M.MAX, step = M.STEP, default = 1 }
+-- The game's dodges' invulnerability (Kevin, 26 November 2026, movement_iframes.lua): 0.15 to 0.50 s from the dodge's
+-- start. 0.25 by default, the game's own (BP_PlayerDodge_Base's Invulnerable Duration, read in the game's files). 0.15
+-- at least: the game's perfect dodge effect holds that long whatever the mod does (movement_iframes.lua).
+M.DODGE_IFRAMES = { key = "DodgeInvulnerableTime", min = 0.15, max = 0.5, step = 0.05, default = 0.25, game = 0.25 }
 
 -- On the menu's grid: rounded to its step, so 1.35 written by hand and the menu's 1.35 are the same speed.
 -- Divided rather than multiplied by the step: 27 / 20 is the 1.35 written in the file, 27 x 0.05 is not.
@@ -153,6 +157,10 @@ function M.resolve(raw, warn)
 	s.enemy = { attack = V.ranged(raw, M.ENEMY_ATTACKS, M.ENEMY_ATTACKS.default, warn),
 		move = V.ranged(raw, M.ENEMY_MOVEMENT, M.ENEMY_MOVEMENT.default, warn) }
 	s.enemy_neutral = s.enemy.attack == 1 and s.enemy.move == 1
+	s.iframes_time = V.ranged(raw, M.DODGE_IFRAMES, M.DODGE_IFRAMES.default, warn)
+	-- The game's time with dodges at its pace is the game's own dodge, left alone; sped up, their cut comes sooner.
+	local own = s.iframes_time == M.DODGE_IFRAMES.game and s.rates[Moves.DODGES] == 1
+	s.iframes = not own and s.iframes_time or nil
 	return s
 end
 
@@ -174,9 +182,9 @@ function M.describe(s)
 			s.own[move.key] and "" or " (global)")
 	end
 	return string.format("mod %s, global x%s: %s; attacks x%s; jump height x%s; %s; %s; realism %s; enemy attacks "
-		.. "x%s, enemy movement x%s", s.enabled and "on" or "off", V.show(s.all), table.concat(parts, ", "),
-		V.show(s.rates[Moves.ATTACKS]), V.show(s.jump_height), describe_sticks(s), Sprint.describe(s), s.realism,
-		V.show(s.enemy.attack), V.show(s.enemy.move))
+		.. "x%s, enemy movement x%s; dodge invulnerability %s s", s.enabled and "on" or "off", V.show(s.all),
+		table.concat(parts, ", "), V.show(s.rates[Moves.ATTACKS]), V.show(s.jump_height), describe_sticks(s),
+		Sprint.describe(s), s.realism, V.show(s.enemy.attack), V.show(s.enemy.move), V.show(s.iframes_time))
 end
 
 -- The file's keys and their defaults, in the menu's order: the moves under the Jump heading (in_jump) come after Jump
@@ -190,6 +198,7 @@ local function entries()
 		if not move.in_jump then list[#list + 1] = { move.setting, move_default(move) } end
 	end
 	list[#list + 1] = { "Attacks", M.DEFAULTS.attacks }
+	list[#list + 1] = { M.DODGE_IFRAMES.key, V.show(M.DODGE_IFRAMES.default) }
 	list[#list + 1] = { "JumpHeight", M.DEFAULTS.jump_height }
 	for _, move in ipairs(Moves.SPEEDS) do
 		if move.in_jump then list[#list + 1] = { move.setting, move_default(move) } end

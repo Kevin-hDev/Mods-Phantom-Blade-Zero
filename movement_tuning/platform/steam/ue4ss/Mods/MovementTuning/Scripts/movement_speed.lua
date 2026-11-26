@@ -73,10 +73,10 @@ local function keep(addr, entry, clock)
 end
 
 -- The tasks announced since the last frame: the player's kept when mine, the others offered to the enemies' part when
--- it is on (foes: movement_enemies.lua, nil while off), the rest let go.
+-- it is on (foes: movement_enemies.lua, nil while off), the rest let go. Returns the player's tasks kept, or nil.
 local function adopt(asc_addr, clock, say, mine, foes)
-	local list = Tasks.take()
-	if list == nil then return end
+	local list, news = Tasks.take(), nil
+	if list == nil then return nil end
 	for addr, task in pairs(list) do
 		if U.is_valid(task) then
 			-- UE4SS's object stands for an address: the task kept there is gone, and any task made at its address, an
@@ -94,7 +94,10 @@ local function adopt(asc_addr, clock, say, mine, foes)
 			end
 			if entry ~= nil then
 				C.tries[addr] = nil
-				if entry and entry.key then keep(addr, entry, clock) end
+				if entry and entry.key then
+					keep(addr, entry, clock)
+					if whose == asc_addr then news = news or {}; news[#news + 1] = entry end
+				end
 			else
 				local tries = (C.tries[addr] or 0) + 1
 				C.tries[addr] = nil
@@ -110,6 +113,7 @@ local function adopt(asc_addr, clock, say, mine, foes)
 			C.tries[addr] = nil
 		end
 	end
+	return news
 end
 
 local function push(task, entry, now, last, fresh, rate, counts)
@@ -187,8 +191,9 @@ end
 -- Pushes the time of each timeline kept whose move is faster or slower than the game's. asc_addr: the address of the
 -- player's ability system. rates: the player's speeds by move key, nil while they are all the game's. foes: the
 -- enemies' part (movement_enemies.lua: offer, and rates by key), nil while off. counts: pushes made, by move key. say:
--- the log. Returns the number of tasks looked at.
-function M.frame(asc_addr, clock, rates, counts, say, foes)
+-- the log. mine: whether the player's new tasks are kept, even while rates is nil. Returns the number of tasks looked
+-- at, and the player's tasks kept this frame (at most the pending list's 64), or nil.
+function M.frame(asc_addr, clock, rates, counts, say, foes, mine)
 	-- Not looked at for a while (every speed at the game's, no pawn, a long hitch): the time the tasks moved since is
 	-- the game's own. Pushed, it would push up to 0.1 s x (speed - 1) at once. Their last time is kept: a task that
 	-- ended meanwhile still reads as standing still.
@@ -198,7 +203,7 @@ function M.frame(asc_addr, clock, rates, counts, say, foes)
 		for _, entry in pairs(C.tasks) do entry.skip, entry.fresh = true, nil end
 	end
 	C.clock, C.dt = clock, dt
-	adopt(asc_addr, clock, say, rates ~= nil, foes)
+	local news = adopt(asc_addr, clock, say, mine, foes)
 	local looked = 0
 	for addr, entry in pairs(C.tasks) do
 		local rate = rate_of(entry, rates, foes)
@@ -215,7 +220,8 @@ function M.frame(asc_addr, clock, rates, counts, say, foes)
 		R.said = true
 		say("%s: such moves keep the game's pace", R.failed)
 	end
-	return looked
+	-- After a time without a look, the tasks taken were announced meanwhile and may be long over: none is new.
+	return looked, dt ~= nil and news or nil
 end
 
 return M

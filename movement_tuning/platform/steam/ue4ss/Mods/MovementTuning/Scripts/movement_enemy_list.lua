@@ -147,24 +147,29 @@ end
 
 -- Each frame: the characters announced since the last are looked at; every NEAR_EVERY s, those gone are forgotten
 -- (before anything else is read from them: GetClass on an object that is not valid crashes the game), and the others
--- told near the player or not. pawn: the player's character.
-function M.frame(pawn, now)
+-- told near the player or not while walks (Enemy movement not the game's: nobody's position is read otherwise).
+-- pawn: the player's character.
+function M.frame(pawn, now, walks)
 	if L.n_pending > 0 then
 		local pending = L.pending
 		L.pending, L.n_pending = {}, 0
 		for addr, obj in pairs(pending) do
+			-- Made at the address of one kept (a load, a death): the kept one is gone, with its components and ability
+			-- system; nothing of it is read or given back.
+			local old = L.list[addr]
+			if old ~= nil then drop(addr, old, false) end
 			if U.is_valid(obj) then take(obj, addr) end
 		end
 	end
 	if now < L.next_near then return end
 	L.next_near = now + NEAR_EVERY
-	here(pawn)
+	if walks then here(pawn) end
 	for addr, e in pairs(L.list) do
 		if not U.is_valid(e.actor) then
 			drop(addr, e, false)
 		else
 			if e.asc == nil then read_asc(e) end
-			local near = near_of(e.actor)
+			local near = walks and near_of(e.actor)
 			if near ~= nil then e.near = near end
 		end
 	end

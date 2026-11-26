@@ -15,7 +15,7 @@ local BEFORE_UPGRADE = ".before-1.0.3"
 
 -- The folder of the mod whose script is at script_path (".../MovementTuning/Scripts/main.lua"), or nil.
 function M.mod_dir(script_path)
-	return script_path:gsub("^@", ""):match("^(.*)[/\\]Scripts[/\\][^/\\]+$")
+	return require("movement_reach").script(script_path):match("^(.*)[/\\]Scripts[/\\][^/\\]+$")
 end
 
 -- The menu looks for <ModName>.config.json, ModName being the mod's folder name; nil when the folder has no name.

@@ -1,5 +1,5 @@
 -- Enemy attacks and Enemy movement (Kevin, 12 November 2026): the enemies' attacks, and their walk, run, dodges and
--- jumps, each at its own speed from half the game's to three times, bosses included. Their timelines are pushed by the
+-- jumps, each at its own speed from half the game's to three times. Their timelines are pushed by the
 -- code that pushes the player's (movement_speed.lua, through offer below), their walk held here
 -- (movement_enemy_ground.lua), for the monsters of movement_enemy_list.lua. With both at 1, or the mod off, nothing of
 -- the enemies is read or kept: the part stops and gives back what it held.
@@ -43,8 +43,13 @@ function M.frame(rates, pawn, now, say)
 	end
 	M.rates[Names.ATTACKS], M.rates[Names.MOVES] = rates.attack, rates.move
 	if not List.on() then List.start(say, Ground.release, pawn) end
-	List.frame(pawn, now)
+	List.frame(pawn, now, rates.move ~= 1)
 	Ground.frame(List.all(), rates.move)
+end
+
+-- No pawn: the enemies' values given back, the part still on (it holds them again with the pawn back).
+function M.rest()
+	if List.on() then Ground.frame(List.all(), 1) end
 end
 
 -- Whether the part runs: while it does, it may hold values on the enemies, and its stop has to run.

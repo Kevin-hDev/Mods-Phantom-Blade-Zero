@@ -18,12 +18,16 @@ local MAX_CLASSES = 512    -- classes remembered; past this, the memory starts o
 -- Executions given and taken, a boss's grab included, and the monsters' lines: filmed scenes.
 local GAME_PACE_FAMILIES = { "GA_ExecutionAbilityBase_C", "GA_ExecutedAbilityBase_C", "GA_ExecutionAbilityBase_Grab_C",
 	"GA_ExecutedAbilityBase_Grab_C", "GA_ExecutedAbilityBase_Combat_C", "GA_SimpleExecution_Base_C",
-	"GA_ContinuousExecutionSimple_Base_C", "PBZ_ShachiWeaponExecutionBase_C", "BP_MonsterSubtitlesBase_C" }
+	"GA_ContinuousExecutionSimple_Base_C", "PBZ_ShachiWeaponExecutionBase_C", "BP_MonsterSubtitlesBase_C",
+	"BP_ActionAbilityBase_Execution_C", "BP_Hun_PerfectDodge_ExecutionBase_C", "GA_PerformExecutionBase_C" }
 -- Scenes and what is not an action of the enemy's own: executions by name (GEx, GEd, and Gex, Ged in some bosses'),
 -- grabs, entrances, a boss's change of phase (SwitchPhase, FinalPhase: Phase1_Atk and the like are attacks), lines,
--- deaths, knockdowns, idles and passives. Hit is no such word: Attack_2Hit, Skill_4Hit are attacks of several hits.
-local GAME_PACE_WORDS = { "GEx", "GEd", "Gex", "Ged", "Execution", "Executed", "Grab", "Intro", "Story", "SwitchPhase",
-	"FinalPhase", "Subtitles", "Death", "Knock", "Idle", "Passive" }
+-- deaths, knockdowns and getting up after them (FrontRecovery, BackRecovery: never Recovery alone, an attack's
+-- SlowRecovery is the attack's), entrances (ShowUp, EnterCombat, SummonShow), idles and passives. Hit is no such
+-- word: Attack_2Hit, Skill_4Hit are attacks of several hits.
+local GAME_PACE_WORDS = { "GEx", "GEd", "Gex", "Ged", "Execution", "Executed", "ExecuteSeq", "Grab", "Intro", "Story",
+	"SwitchPhase", "FinalPhase", "Subtitles", "Death", "Knock", "FrontRecovery", "BackRecovery", "ShowUp", "EnterCombat",
+	"SummonShow", "Idle", "Passive" }
 local ATTACK_FAMILIES = { "GA_AutoComboGroup_C", "BP_ActionAbilityBase_Simple_AllOutAttack_C",
 	"GA_WeaponTraceAttack_Base_C", "BP_StanceAction_Base_NPC_C" }
 -- Read before the moves' words: an attack that dodges, dashes or jumps (DodgeAttack, JumpBackAttack, Skill_05_Jump,

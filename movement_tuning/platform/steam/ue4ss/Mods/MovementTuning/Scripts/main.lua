@@ -3,8 +3,9 @@
 -- jumps, a left stick curve that lets the player walk, the sticks' dead zones, auto or toggle sprint (which give way
 -- to the game's walk), the sprint or only the high-speed sprint turned off or its wait changed, stops without a slide
 -- when sped up, full speed again at the end of a special move or of a dodge, whose landing goes faster, Realism
--- (movement_realism.lua), and the enemies' attacks and movement at their own speeds (movement_enemies.lua). Settings in MovementTuning.config.json in the mod's folder, changed in Mods Menu (Nexus 149)
--- or by hand (movement_watch.lua).
+-- (movement_realism.lua), the enemies' attacks and movement at their own speeds (movement_enemies.lua), and the
+-- game's dodges' invulnerability time (movement_iframes.lua). Settings in MovementTuning.config.json in the mod's
+-- folder, changed in Mods Menu (Nexus 149) or by hand (movement_watch.lua).
 --
 -- The work happens in the player controller's ReceiveTick.
 
@@ -27,9 +28,10 @@ local SprintOff = require("movement_sprint_off")
 local Brake = require("movement_brake")
 local Realism = require("movement_realism")
 local Enemies = require("movement_enemies")
+local Iframes = require("movement_iframes")
 local Status = require("movement_status")
 
-local VERSION = "1.0.6"
+local VERSION = "1.0.8"
 local CONTROLLER_TICK = "/Game/PBZContent/Blueprint/Character/Player/BP_PlayerController.BP_PlayerController_C:ReceiveTick"
 local CLIENT_RESTART = "/Script/Engine.PlayerController:ClientRestart"
 local MAX_ERROR_LINES = 5         -- a repeated error is written a few times, then only counted
@@ -67,6 +69,7 @@ local function new_pawn(pawn, addr, now)
 	Press.forget()
 	Brake.forget()
 	Realism.forget()
+	Iframes.forget(log)
 	S.pawn, S.restarted, S.asc, S.asc_addr = addr, false, nil, nil
 	Speed.forget()
 	-- A load can unload a class or a timeline and put another at its address: both are read anew, one at a time.
@@ -81,7 +84,11 @@ end
 local function on_tick(hooked)
 	local now = os.clock()
 	local s = Watch.settings()
+	-- Before anything else, mod on or off: an invulnerability left on would never end. Off, it goes here, so the
+	-- dodges' part never keeps the mod busy.
+	Iframes.expire(now, s.enabled and s.iframes ~= nil, log)
 	local busy = s.enabled and (s.resume or s.landing or s.high_off or s.high_delay ~= nil or s.realistic
+		or s.iframes ~= nil
 		or not (s.ground_neutral and s.jump_neutral and s.timeline_neutral and s.stick_neutral and s.enemy_neutral))
 	-- Off, or every setting at the game's own, with nothing of the mod's left on the character: nothing is read from
 	-- the game, not even the pawn. A new pawn still reads the settings: ClientRestart sets restarted.
@@ -94,7 +101,8 @@ local function on_tick(hooked)
 	if controller == nil then return end
 	local pawn = nil
 	pcall(function() pawn = controller.Pawn end)
-	if not U.is_valid(pawn) then return end
+	-- No pawn (a scene, a death): the enemies' legs are given back, as nothing would release them meanwhile.
+	if not U.is_valid(pawn) then return Enemies.rest() end
 	local addr = U.address(pawn)
 	if addr ~= S.pawn or S.restarted then new_pawn(pawn, addr, now) end
 	Watch.check(now)
@@ -147,7 +155,8 @@ local function on_tick(hooked)
 	-- While a dodge plays on the ground with the faster landing on, the timelines are looked at even with every move at
 	-- the game's pace: its landing goes faster (movement_landing.lua).
 	local dodging = Dodge.rates(s.rates)
-	local mine = not s.timeline_neutral or dodging ~= nil
+	-- The dodges' invulnerability needs the player's new tasks, even with every move at the game's pace.
+	local mine = not s.timeline_neutral or dodging ~= nil or s.iframes ~= nil
 	if not mine and foes == nil then return end
 	if not U.is_valid(S.asc) then
 		local asc = nil
@@ -156,8 +165,12 @@ local function on_tick(hooked)
 		S.asc_addr = S.asc and U.address(S.asc)
 	end
 	if S.asc_addr == nil then return end
-	S.tasks = S.tasks + Speed.frame(S.asc_addr, now, mine and (dodging or s.rates) or nil, S.pushes, log,
-		foes and Enemies or nil)
+	-- With the faster landing on, the player's tasks are kept from a dodge's start, before the landing they pace.
+	-- Every move at the game's pace with no dodge followed (only the dodges' invulnerability on): kept, never read.
+	local rates = dodging or (not s.timeline_neutral and s.rates) or nil
+	local looked, news = Speed.frame(S.asc_addr, now, rates, S.pushes, log, foes and Enemies or nil, mine or s.landing)
+	S.tasks = S.tasks + looked
+	Iframes.start(S.asc, news, now, s.iframes, log)
 	if Timeline.first_unreadable() then
 		log("the actions of a timeline cannot be read: that timeline keeps the game's pace")
 	end
