@@ -1,8 +1,8 @@
 -- Where the columns and the backdrop stand: the three columns, or, the descriptions hidden, the list and the settings
--- slid to the right edge and the backdrop narrowed behind them (D90). Only the places change, numbers handed to the
--- slots the frame kept (F.slots, and each band's): the shown panel takes no new piece. Hide, at the right end of the
--- descriptions' head, and Show, at the right end of the settings' head, are made here with the frame; the two stand
--- where the other was once the columns slid, so one place shows and hides.
+-- slid to the right edge, the help under them, and the backdrop narrowed behind them (D90). Only the places change,
+-- numbers handed to the slots the frame kept (F.slots, and each band's): the shown panel takes no new piece. Hide, at
+-- the right end of the descriptions' head, and Show, at the right end of the settings' head, are made here with the
+-- frame; the two stand where the other was once the columns slid, so one place shows and hides.
 
 local L = require("mod_panel_layout")
 local Backdrop = require("mod_panel_backdrop")
@@ -57,6 +57,7 @@ function M.apply(F, shown, tried)
 	place(s.settings_head, p.settings, L.TOP, head)
 	place(s.settings_bar, p.settings, L.TOP, head)
 	place(s.settings_body, p.settings, head, body)
+	place(s.hints, { p.list[1], p.settings[2] }, body, body)
 	for i, band in ipairs(F.bands) do
 		local x1, x2 = Backdrop.span(i, F.max, p.strip)
 		place(band.slot, { x1, x2 }, 0, 1)

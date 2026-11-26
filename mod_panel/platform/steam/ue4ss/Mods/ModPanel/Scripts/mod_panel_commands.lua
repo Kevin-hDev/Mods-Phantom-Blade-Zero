@@ -3,16 +3,14 @@
 -- 0.2.0; the controller's commands come as the keys'. X, Square, Hide and Show hide or show the descriptions (D91). F,
 -- R3 and a click on a mod's diamond make it a favourite or undo it (D178). Right and Left on the chosen mod in
 -- Classic's list turn it on and off, and so do its switch's arrows clicked; a click on its word turns it over (D183).
--- While a key or a button is awaited (mod_panel_capture.lua), the presses go to the wait, and only a click on another
--- mod, which ends it, acts (D83).
+-- Backspace and L3 put the chosen row back to its default, a right click the row under the pointer (D188). While a key
+-- or a button is awaited, mod_panel_wait.lua has the frame.
 
 local View = require("mod_panel_view")
 local FrameHead = require("mod_panel_frame_head")
+local Wait = require("mod_panel_wait")
 
 local M = {}
-
--- The keyboard's commands that move or change in the panel: their keys are no keys to choose.
-local MOVING = { "up", "down", "left", "right", "enter", "prev", "next", "restore", "descriptions", "favorite" }
 
 -- d: nav (mod_panel_nav.lua), changes (mod_panel_changes.lua), capture (mod_panel_capture.lua), controls
 -- (mod_panel_controls.lua), edits (mod_panel_edits.lua), catalog, head (mod_panel_head.lua), state
@@ -20,12 +18,12 @@ local MOVING = { "up", "down", "left", "right", "enter", "prev", "next", "restor
 -- (mod_panel_switches.lua), typing (mod_panel_typing.lua), classic() (whether the navigation is Classic now).
 function M.new(d)
 	local nav, changes, capture, controls, head = d.nav, d.changes, d.capture, d.controls, d.head
+	local wait = Wait.new(d)
 	-- over, over_head: the row and the frame's head item under the pointer at the last frame. stale: the mod changed
 	-- while the mouse may hold something of the page before; the pointer's value, arrows, bar and Restore defaults
 	-- then do nothing until nothing is pressed (D112). side: the controller's side held at the last frame, so that a
-	-- mod's switch acts at its press only (audit of 1.0.3). input: what a wait is given at each frame, used again.
+	-- mod's switch acts at its press only (audit of 1.0.3).
 	local C = { over = nil, over_head = nil, stale = false, side = nil }
-	local input = { moves = 0, escape = 0, buttons = nil, button = false }
 
 	-- At each opening.
 	function C.start()
@@ -168,26 +166,17 @@ function M.new(d)
 			if page then changes.bar(entry, rows[R.moved], R.fraction, now) end
 			View.bar_moved(R.moved)
 		end
+		-- A right click chooses its row first, as a click on its value does.
+		local unset = page and R.unset and rows[R.unset]
+		if unset then
+			nav.hover(R.unset)
+			changes.reset(entry, unset, now)
+		elseif (k and k.reset or 0) > 0 and row ~= nil and nav.head == nil then
+			changes.reset(entry, row, now)
+		end
 		for _ = 1, (k and k.restore or 0) + (R.restore and page and 1 or 0) do
 			changes.restore(entry, d.all_rows_of(entry), now)
 		end
-	end
-
-	-- A frame of a wait: k, the keys' presses; R, the pointer's. A click on another mod chooses it instead. A bar moved
-	-- meanwhile goes back to its value, else the move would change it once the wait is over.
-	local function wait(k, R, now)
-		local was = nav.mod
-		if R.pick ~= nil then nav.pick(R.pick, true) end
-		if R.moved ~= nil then View.bar_moved(R.moved) end
-		if R.mouse_moved then C.over, C.over_head = R.over, R.head end
-		if nav.mod ~= was then return end
-		local n = 0
-		if k ~= nil then
-			for _, name in ipairs(MOVING) do n = n + k[name] end
-		end
-		input.moves, input.escape = n, k and k.escape or 0
-		input.buttons, input.button = controls.buttons(), controls.button()
-		capture.frame(input, now)
 	end
 
 	-- At each frame of the open panel: k, the keys' presses (Keys.take()), and c, the controller's commands, each nil
@@ -199,7 +188,12 @@ function M.new(d)
 		-- The search field types (D186): it takes the keys first, and its text may choose another mod.
 		if not waiting then k, c = d.typing.frame(k, c, R, now) end
 		local all = not waiting and controls.merge(k, c) or nil
-		if waiting then wait(k, R, now) else moves(all, R) end
+		if waiting then
+			wait(k, R, now)
+			if R.mouse_moved then C.over, C.over_head = R.over, R.head end
+		else
+			moves(all, R)
+		end
 		if nav.mod ~= was then
 			d.edits.flush(was, now)
 			C.left()

@@ -1,10 +1,10 @@
 -- The panel's frame, built once under the game instance: the backdrop, then three columns. The list of mods: a title
 -- and the search right of it (mod_panel_frame_search.lua), the count, the head of the list (mod_panel_frame_head.lua),
--- a box that scrolls. The chosen mod's settings: its
--- title, a line under it for its state ("Settings not saved"), Show at its right end, a box that scrolls for the rows,
--- Restore defaults and Close below, then the help. The descriptions: Hide, then a text that wraps by itself. The places
--- of the columns and of the backdrop's bands are kept, to slide them when the descriptions hide (mod_panel_columns.lua,
--- D90). Never destroyed by the mod: only hidden or shown. On the screen,
+-- a box that scrolls. The chosen mod's settings: its title, a line under it for its state ("Settings not saved"), Show
+-- at its right end, a box that scrolls for the rows, Restore defaults and Close below. The help under these two columns
+-- (D189). The descriptions: Hide, then a text that wraps by itself. The places of the columns and of the backdrop's
+-- bands are kept, to slide them when the descriptions hide (mod_panel_columns.lua, D90). Never destroyed by the mod:
+-- only hidden or shown. On the screen,
 -- even hidden, the engine keeps it; taken off the screen by the game (a load), it may be freed at any time, so it is
 -- forgotten, never touched again, and built anew. Built in slices (D38): its root goes on the screen at once, hidden,
 -- so the engine holds every piece made after it. Taken from Dynamic FOV 1.0.4 (build, alive and show of

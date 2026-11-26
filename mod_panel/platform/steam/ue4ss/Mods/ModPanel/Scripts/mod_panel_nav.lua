@@ -175,6 +175,9 @@ function M.new(d)
 		return N.row
 	end
 
+	-- Whether the selection is in the list of the Classic navigation (its head, or a mod's entry).
+	function N.in_list() return in_list() end
+
 	-- Whether Circle and Escape come back to the list now, rather than close.
 	function N.backs() return d.classic() and not N.list end
 

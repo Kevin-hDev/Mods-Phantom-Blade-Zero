@@ -34,6 +34,13 @@ M.set_value = function(w, v) w:SetValue(v) end
 M.set_opacity = function(w, v) w:SetRenderOpacity(v) end
 M.set_tint = function(w, name) w:SetColorAndOpacity(L[name]) end
 local function set_texture(w, t) w:SetBrushFromTexture(t, false) end
+-- A band drawn v units under its place, over it when v is negative (mod_panel_scrolls.lua, D192). One table for every
+-- call: the engine copies it.
+local SHIFT = { X = 0, Y = 0 }
+M.set_shift = function(w, v)
+	SHIFT.Y = v
+	w:SetRenderTranslation(SHIFT)
+end
 
 -- Sets what of w changed: prop names what fn(w, v) sets, and v is remembered once the game took it. shown: the frame's
 -- memory of what shows.

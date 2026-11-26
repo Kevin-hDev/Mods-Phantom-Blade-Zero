@@ -15,6 +15,16 @@ local apply, text, visible, colour, on, icon = P.apply, P.text, P.visible, P.col
 
 function M.refusals() return P.refusals() end
 
+-- The chosen band w of an item: whole on the chosen one; faint under the pointer (hovered), or pinned to an edge of a
+-- column the right stick scrolls, shift under its item (mod_panel_scrolls.lua, D192; nil when not); else hidden.
+local function chosen_band(sh, w, chosen, hovered, shift)
+	local shows = chosen or hovered or shift ~= nil
+	visible(sh, w, on(shows, L.HIT_TEST_INVISIBLE))
+	if not shows then return end
+	apply(sh, w, "opacity", chosen and 1 or L.HOVER_OPACITY, P.set_opacity)
+	apply(sh, w, "shift", shift or 0, P.set_shift)
+end
+
 -- The texts of the frame: the heads of the list and of the settings, the descriptions, Close and its keys.
 function M.texts(list_title, list_sub, title, sub, descriptions, close)
 	local F = Frame.get()
@@ -31,8 +41,9 @@ end
 -- Entry i of the list: its title, whether it is the chosen mod, whether the pointer is on it, whether it is a
 -- favourite (its diamond gold, else dark, D178, none while the game does not hold it), and its switch (D183): sw true
 -- for on, false for off, nil for none; locked, greyed (D148); on_word and off_word in the player's language, both
--- set so that the switch takes the longer one's room. A mod off has its title pale.
-function M.entry(i, title, chosen, hovered, fav, sw, locked, on_word, off_word)
+-- set so that the switch takes the longer one's room. A mod off has its title pale. shift: the pinned band is this
+-- entry's, that far under it (nil when not).
+function M.entry(i, title, chosen, hovered, fav, sw, locked, on_word, off_word, shift)
 	local F, e = Frame.get(), Pool.entry(i)
 	if F == nil or e == nil then return end
 	local sh = F.shown
@@ -43,8 +54,7 @@ function M.entry(i, title, chosen, hovered, fav, sw, locked, on_word, off_word)
 	local pale = sw == false
 	text(sh, e.title, title)
 	colour(sh, e.title, chosen and (pale and "DARK_GREY" or "DARK") or (pale and "GREY" or "WHITE"))
-	visible(sh, e.band, on(chosen or hovered, L.HIT_TEST_INVISIBLE))
-	if chosen or hovered then apply(sh, e.band, "opacity", chosen and 1 or L.HOVER_OPACITY, P.set_opacity) end
+	chosen_band(sh, e.band, chosen, hovered, shift)
 	visible(sh, e.switch, on(sw ~= nil, L.SELF_HIT_TEST_INVISIBLE))
 	if sw == nil then return end
 	text(sh, e.on_word, on_word)
@@ -66,7 +76,7 @@ end
 
 -- Row i, by its look k (mod_panel_screen.lua): kind, label, value, number (the value in the number font), button (the
 -- button whose icon is the value, else nil; value is its name, shown without the icon), bar and fraction, arrows, grey,
--- selected.
+-- selected, shift (as an entry's).
 function M.row(i, k)
 	local F, r = Frame.get(), Pool.row(i)
 	if F == nil or r == nil then return end
@@ -78,7 +88,7 @@ function M.row(i, k)
 	text(sh, r.label, k.label)
 	colour(sh, r.label, tint)
 	apply(sh, r.frame, "brush", (title or not r.has_band) and "CLEAR" or "BAND", P.set_brush)
-	visible(sh, r.band, on(k.selected, L.HIT_TEST_INVISIBLE))
+	chosen_band(sh, r.band, k.selected, false, k.shift)
 	visible(sh, r.line, on(title, L.HIT_TEST_INVISIBLE))
 	visible(sh, r.bar, on(k.bar, L.SELF_HIT_TEST_INVISIBLE))
 	visible(sh, r.left, on(k.arrows, L.VISIBLE))
@@ -163,10 +173,12 @@ function M.restore(word, lit)
 	colour(sh, F.restore_text, lit and "WHITE" or "SOFT")
 end
 
--- The help under Close: the keyboard's line, the controller's in text, the word of each of its parts in icons (false:
--- left out), and the device whose help shows ("keys", "pad"). The icons are set at each paint, whichever help shows,
--- so they are in place from the hidden panel's first paint; the controller's help is in icons only when each one is.
-function M.hints(keys, pad, words, device)
+-- The help under the list and the settings (D189): the keyboard's line, the controller's in text, the word of each of
+-- its parts in icons (false: left out), the parts named (mod_panel_hints.lua), and the device whose help shows
+-- ("keys", "pad"). The icons are set at each paint, whichever help shows, so they are in place from the hidden
+-- panel's first paint; the controller's help is in icons only when each one of the parts shown is, but for a part
+-- named: its icon not in memory, its name is written in the icon's place (D193).
+function M.hints(keys, pad, words, named, device)
 	local F = Frame.get()
 	if F == nil then return end
 	local sh = F.shown
@@ -175,9 +187,15 @@ function M.hints(keys, pad, words, device)
 	local all = true
 	for i, part in ipairs(Hints.PAD) do
 		local p = F.hint_parts[i]
-		for j, name in ipairs(part[1]) do all = icon(sh, p.images[j], name) and all end
+		local pictured = true
+		for j, name in ipairs(part[1]) do pictured = icon(sh, p.images[j], name) and pictured end
+		local worded = named[i] ~= nil and not pictured
+		all = all and (pictured or worded or words[i] == false)
+		if named[i] ~= nil then
+			for j = 1, #part[1] do visible(sh, p.sizes[j], on(pictured, L.HIT_TEST_INVISIBLE)) end
+		end
 		visible(sh, p.segment, on(words[i] ~= false, L.HIT_TEST_INVISIBLE))
-		if words[i] then text(sh, p.word, words[i]) end
+		if words[i] then text(sh, p.word, worded and named[i] or words[i]) end
 	end
 	visible(sh, F.hint_keys, on(device ~= "pad", L.HIT_TEST_INVISIBLE))
 	visible(sh, F.hint_pad, on(device == "pad" and not all, L.HIT_TEST_INVISIBLE))

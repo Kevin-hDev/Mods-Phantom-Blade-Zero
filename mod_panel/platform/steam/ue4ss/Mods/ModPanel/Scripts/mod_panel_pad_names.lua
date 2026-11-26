@@ -58,15 +58,26 @@ local function path(file)
 	return file and ICONS .. file .. "." .. file:match("([^/]+)$") or nil
 end
 
-local by_name = {}
-for _, b in ipairs(M.BUTTONS) do
-	by_name[b[1]] = { [M.PLAYSTATION] = { b[2], path(b[4]), b[1] .. "." .. M.PLAYSTATION },
-		[M.XBOX] = { b[3], path(b[5]), b[1] .. "." .. M.XBOX } }
-end
+-- The right stick pushed up or down, which scrolls (D190): no button, so named here for the help alone, as above.
+-- The game's files have its icon for both controllers (T_RStick_Scroll and T_XB1_RStick_Scroll: the list of its
+-- files of 10 November 2026). PlayStation's was in memory on 7 November 2026, a PlayStation controller in use (the log
+-- of the 0.2.1 trial); Xbox's was not, and no Xbox controller was tried: the help writes the stick's name where its
+-- icon is not in memory (mod_panel_view.lua, D193).
+M.SCROLL = "Gamepad_RightStick_Scroll"
+M.HINTED = { { M.SCROLL, "Right stick", "Right stick", PS .. "RStick_Scroll", XB .. "RStick_Scroll" } }
 
--- Whether name is one of the buttons above.
+local by_name, buttons = {}, {}
+for _, list in ipairs({ M.BUTTONS, M.HINTED }) do
+	for _, b in ipairs(list) do
+		by_name[b[1]] = { [M.PLAYSTATION] = { b[2], path(b[4]), b[1] .. "." .. M.PLAYSTATION },
+			[M.XBOX] = { b[3], path(b[5]), b[1] .. "." .. M.XBOX } }
+	end
+end
+for _, b in ipairs(M.BUTTONS) do buttons[b[1]] = true end
+
+-- Whether name is one of the buttons above, M.HINTED's left out.
 function M.known(name)
-	return by_name[name] ~= nil
+	return buttons[name] == true
 end
 
 -- What brand's controller (PlayStation's when nil) shows for a button, in lang (one of mod_panel_text.lua's LANGS);

@@ -10,13 +10,11 @@
 -- Dynamic FOV 1.0.4 (dynamic_fov_panel.lua).
 
 local U = require("mod_panel_unreal")
-local L = require("mod_panel_layout")
 local Frame = require("mod_panel_frame")
 local View = require("mod_panel_view")
 local Game = require("mod_panel_game")
 local Input = require("mod_panel_input")
 local Pointer = require("mod_panel_pointer")
-local Scroll = require("mod_panel_scroll")
 local Opening = require("mod_panel_opening")
 local Usage = require("mod_panel_usage")
 local Hints = require("mod_panel_hints")
@@ -37,7 +35,7 @@ local M = {}
 function M.new(d)
 	local parts = Parts.new(d)
 	local controls, capture, listing, head = parts.controls, parts.capture, parts.listing, parts.head
-	local screen, nav, commands = parts.screen, parts.nav, parts.commands
+	local screen, nav, commands, scrolls = parts.screen, parts.nav, parts.commands, parts.scrolls
 	local language = Language.new({ settings = d.settings, screen = screen, key_label = d.key_label,
 		report = d.report, problem = d.problem })
 	local opening = Opening.new(d.catalog, screen.all_rows_of, d.max, function(line) d.report("%s", line) end,
@@ -69,7 +67,7 @@ function M.new(d)
 		look.hover, look.on_restore, look.lit = R and R.band, R and R.on_restore, R and R.lit
 		look.opacity, look.icons = head.opacity(d.settings().opacity), d.settings().icons
 		look.color = d.settings().color
-		look.descriptions = d.state.get("descriptions")
+		look.descriptions, look.pin = d.state.get("descriptions"), scrolls.pin
 		screen.paint(look)
 	end
 
@@ -98,6 +96,7 @@ function M.new(d)
 		nav.start(d.state.get("mod"))
 		freeze.start()
 		controls.start(pc, P.by_pad)
+		scrolls.start()
 		screen.start(lang, d.key_label(lang))
 		Usage.start()
 		paint()
@@ -161,9 +160,7 @@ function M.new(d)
 		d.edits.step(now)
 		why = freeze.frame(pc, head.freeze())
 		if why then return P.close(pc, why) end
-		local F, rows_to, list_to = Frame.get(), nav.take_scroll()
-		if rows_to ~= nil then Scroll.to(F.rows, rows_to, #nav.rows(), L.ROW_HEIGHT) end
-		if list_to ~= nil then Scroll.to(F.list, list_to, #listing.list(nav.mod), L.ENTRY_HEIGHT) end
+		scrolls.frame(Frame.get(), now)
 		paint(R)
 		View.close_lit(R.on_close)
 		if not P.told and View.refusals() > 0 then

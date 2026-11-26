@@ -35,9 +35,9 @@ To remove it, close the game and delete `platform\steam\ue4ss\Mods\ModPanel` and
 |---|---|
 | Keyboard | F1 |
 | PlayStation controller | Create, the button left of the touchpad |
-| Controller combination | Two buttons pressed together, of your choice; none by default |
+| Any controller | L3 and R3 pressed together (both sticks clicked); another pair if you choose one |
 
-**Xbox controller:** it has no Create button, and the game uses all its other buttons. Open the panel with F1, or choose a button in `Controller button` or a pair in `Controller combination`, on Mod Panel's own page.
+**Xbox controller:** it has no Create button, and the game uses all its other buttons. Open the panel with L3 and R3 pressed together, or with F1. You can choose another button in `Controller button` or another pair in `Controller combination`, on Mod Panel's own page.
 
 The panel opens only in play: not in a cutscene, a loading screen or one of the game's menus. It closes by itself when a cutscene starts, an area loads, the character changes or one of the game's menus opens. Only one settings panel shows at a time: Mod Panel does not open while another mod's own panel is open, Dynamic FOV's for example.
 
@@ -52,14 +52,16 @@ The panel opens only in play: not in a cutscene, a loading screen or one of the 
 | Circle | Escape | In a page, back to the list; in the list, close |
 | L1 / R1 | Z / C | Previous / next mod |
 | L2 / R2 | | First / last setting of the page |
+| Right stick up / down | | Scroll the list or the settings, the selection following |
 | Triangle | R | `Restore defaults`, then `Undo` |
+| L3 | Backspace | Put the selected setting back to its default |
 | Square | X | Hide or show the explanations |
 | R3 | F | Mark or unmark the mod as a favorite |
 | Create | F1 | Close |
 
 In the list of mods, Right turns the selected mod on and Left turns it off, when it has an on/off switch. A mod turned off this way stays in the list until you close the panel, so that a wrong press is undone at once.
 
-With the mouse: point at a setting, click it or its arrows, drag a bar, and scroll with the wheel; click a mod's diamond to mark or unmark it, the arrows of its switch to turn it on or off, and the word between them to turn it over.
+With the mouse: point at a setting, click it or its arrows, drag a bar, right-click it to put it back to its default, and scroll with the wheel; click a mod's diamond to mark or unmark it, the arrows of its switch to turn it on or off, and the word between them to turn it over.
 
 `Hybrid` navigation, on Mod Panel's page, goes straight to the mod's settings: up and down move through them, L1 and R1 change the mod, R3 or F marks it as a favorite, and Circle or Escape close.
 
@@ -79,6 +81,7 @@ The cross at the end of the field erases the search. A click anywhere else, or a
 - **Sections:** select a section's title and press Cross, Enter, Left or Right, or click its "Show" or "Hide", to fold it or open it. Sections stay as you left them, even after you restart the game.
 - **Greyed settings** wait for another setting: select one to read which, for example "Set Preset to Custom to change this row."
 - **Restore defaults** puts every setting of the mod that has a default back to it, keys and buttons included; a key that another setting already uses stays as it is. `Undo`, right after, brings them all back.
+- **One setting back to its default:** Backspace, L3 or a right click on it. `Undo`, right after, brings its value back.
 
 ## Your changes
 

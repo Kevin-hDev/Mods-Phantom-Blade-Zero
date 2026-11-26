@@ -57,13 +57,16 @@ M.LABEL_PADDING = { Left = 0, Top = 0, Right = 16, Bottom = 0 }   -- after a lab
 M.TITLE_PADDING = { Left = 0, Top = 0, Right = 0, Bottom = 2 }
 M.TEXT_PADDING = { Left = 0, Top = 12, Right = 0, Bottom = 0 }   -- the descriptions, and Close under the rows
 M.FOOTER_GAP = "   "              -- between Close and its keys
--- The help under Close: two lines high whichever device's line shows, so the rows above never move (a line of the
--- small font is about 21 high); its commands apart by HINT_GAP.
+-- The help, under the list and the settings (D189): two lines high whichever device's line shows, so the rows above
+-- never move (a line of the small font is about 21 high); its commands apart by HINT_GAP. Its place, up from BOTTOM:
+-- its top, then its height, a slot's anchors being one height (Unreal 5.7, SConstraintCanvas.cpp line 279). The list
+-- and the settings end 8 above it, their bottom margin.
 M.HINTS_HEIGHT, M.HINT_GAP = 44, "   "
+M.HINTS_PLACE = { Left = 0, Top = -M.HINTS_HEIGHT, Right = 0, Bottom = M.HINTS_HEIGHT }
+M.ABOVE_HINTS = { Left = 0, Top = 0, Right = 0, Bottom = M.HINTS_HEIGHT + 8 }
 -- Between a command's keys and its word: a space no line breaks at (U+00A0), so a key never ends a line apart from
 -- its word, as "X" did before "설명" in Korean (trial of 0.6.0).
 M.HINT_JOIN = "\194\160"
-M.HINTS_PADDING = { Left = 0, Top = 8, Right = 0, Bottom = 0 }
 -- A controller button's icon: in the help, about the small font's height; as a row's value, a little above the text's.
 M.HINT_ICON_SIZE, M.ICON_SIZE = 22, 28
 -- The favourites' icon (D178), left of a mod's title in the list: the game's tracking diamond of the main quest. Read
@@ -125,7 +128,8 @@ M.SWITCH_WORD_PADDING = { Left = 6, Top = 0, Right = 6, Bottom = 0 }   -- betwee
 -- The search's line and drawings: as pale as a box's square while the field waits, nearly white while it types.
 M.SEARCH_DIM, M.SEARCH_LIT = M.CHECK_EDGE, { R = 1, G = 1, B = 1, A = 0.85 }
 -- The chosen band, faint, on the list's entry under the pointer: lit enough to follow the mouse, never mistaken for the
--- chosen mod, whose band is whole (D55).
+-- chosen mod, whose band is whole (D55). As faint at the edge of a column the right stick scrolls, where the rows'
+-- white text goes under it (D192).
 M.HOVER_OPACITY = 0.3
 -- The backdrop's colours, by the values of the Background color row (D177): all dark, so that white text stays
 -- readable over them. DarkGrey is the backdrop of every version before 1.0.2.

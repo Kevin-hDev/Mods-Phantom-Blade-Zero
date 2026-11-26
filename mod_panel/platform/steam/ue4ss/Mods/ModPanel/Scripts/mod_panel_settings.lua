@@ -11,7 +11,7 @@ local PadNames = require("mod_panel_pad_names")
 
 local M = {}
 
-M.CONFIG_VERSION = 1
+M.CONFIG_VERSION = 2
 local MAX_FILE_BYTES = 256 * 1024
 -- The panel key's row, a key row since the controller's button can open the panel too (D71); the controller's button,
 -- a button row (D72); whose icons (D73); the freeze and the background, at the head of the list (mod_panel_head.lua).
@@ -53,12 +53,45 @@ local function default_text(rows)
 	return JsonEdit.flat_object(entries)
 end
 
+-- A file of an older version, text and the object read from it, brought to this one. Version 1 gave no combination and
+-- wrote None on both its buttons with the other defaults: a file that still holds both is given the rows' defaults,
+-- L3 and R3 since version 2 (D196), unless its controller's button is None: that player chose no button of the
+-- controller to open the panel (review of 14 November 2026). A combination the player chose, or half of one, is his
+-- and stays. Nothing is taken out or read another way, and what the file held is known, so no copy of it is kept. A
+-- file without a version is not of Mod Panel's making: left as it is.
+local function upgrade(path, text, object, rows, note)
+	local version = object["config-version"]
+	if type(version) ~= "number" or version >= M.CONFIG_VERSION then return end
+	local changes, combo = { { "config-version", M.CONFIG_VERSION } }, {}
+	for _, row in ipairs(rows) do
+		if (row.key == M.COMBO_FIRST or row.key == M.COMBO_SECOND) and object[row.key] == PadNames.NONE
+			and row.default ~= nil and row.default ~= PadNames.NONE then
+			combo[#combo + 1] = { row.key, Values.to_file(row, row.default) }
+		end
+	end
+	local said = ""
+	if #combo == 2 and object[M.PAD_BUTTON] ~= PadNames.NONE then
+		changes[2], changes[3] = combo[1], combo[2]
+		said = string.format(": the controller's combination, none until now, is %s + %s", combo[1][2], combo[2][2])
+	end
+	local name, new = file_name(path), JsonEdit.set(text, changes)
+	if new ~= nil and Files.put(path, new) then
+		note(string.format("%s brought from version %s to %d%s", name, Json.number_text(version), M.CONFIG_VERSION,
+			said))
+	else
+		note(string.format("%s could not be brought to version %d: tried again at the next start", name,
+			M.CONFIG_VERSION))
+	end
+end
+
 -- At start: a missing file is made with the defaults, so Mods Menu shows Mod Panel's settings too. A file that is no
--- JSON object is set aside as <file>.invalid, never lost, and made again. A file another program holds is left.
+-- JSON object is set aside as <file>.invalid, never lost, and made again. A file another program holds is left. A
+-- file of an older version is brought to this one.
 function M.ensure(path, rows, note)
 	local text, why = Files.read(path, MAX_FILE_BYTES)
 	if why == "busy" then return end
-	if text ~= nil and Json.is_object((Json.decode(text))) then return end
+	local object = text ~= nil and Json.decode(text) or nil
+	if Json.is_object(object) then return upgrade(path, text, object, rows, note) end
 	local name = file_name(path)
 	if why ~= "missing" then
 		if not Files.set_aside(path, ".invalid") then
@@ -98,9 +131,16 @@ function M.from(entry, rows)
 	end
 	local function listed(v, r) return Values.option_index(r.options, v) ~= nil end
 	local function key(v) return v == KeyNames.NONE or KeyNames.UE4SS[v] ~= nil end
+	-- A button of the combination as the file holds it, its row's default when the file has none. One off its list
+	-- makes no combination (M.combo), as its row shows, rather than half the default one (D196).
+	local function button(key)
+		local v = entry and entry.values[key]
+		if v == nil then return by_key[key] and by_key[key].default end
+		return v
+	end
 	local combo_row, combo = by_key[M.COMBO_FIRST], nil
 	if combo_row ~= nil then
-		local a, b = M.combo(value(M.COMBO_FIRST, listed), value(M.COMBO_SECOND, listed), combo_row.options)
+		local a, b = M.combo(button(M.COMBO_FIRST), button(M.COMBO_SECOND), combo_row.options)
 		combo = a and { a, b } or nil
 	end
 	local navigation = value(M.NAVIGATION, listed)

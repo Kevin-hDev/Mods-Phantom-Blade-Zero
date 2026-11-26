@@ -1,7 +1,7 @@
--- Restore defaults and Undo (D21). R, or a click on the button under the rows: every row the page
--- shows that has a default goes back to it, the rows made from the settings file left; the button then undoes it,
--- until another change or another mod. Undo gives the file back as it was: only the rows Restore defaults changed
--- (D116). Taken out of mod_panel_changes.lua at the audit of 0.4.3.
+-- Restore defaults and Undo (D21), and one row back to its default (D188). R, or a click on the button under the
+-- rows: every row the page shows that has a default goes back to it, the rows made from the settings file left; the
+-- button then undoes it, until another change or another mod. Undo gives the file back as it was: only the rows
+-- Restore defaults changed (D116). Taken out of mod_panel_changes.lua at the audit of 0.4.3.
 -- A row made of several settings (the controller's combination, mod_panel_combo_row.lua) stands for each of them.
 
 local M = {}
@@ -59,6 +59,22 @@ function M.new(d)
 			end
 		end
 		if any then R.undo = { name = entry.name, before = before } end
+	end
+
+	-- Backspace, L3 or a right click on row (D188): it alone back to its default, as Restore defaults would put it; the
+	-- button under the rows then undoes it, as after Restore defaults. A row already at its default changes nothing,
+	-- and leaves an Undo of before as it was.
+	function R.reset(entry, row, now)
+		local before = {}
+		for _, part in ipairs(row.parts or { row }) do
+			local v = nil
+			if restorable(part) and not d.leaves(entry, part) then v = d.value(entry, part) end
+			if v ~= nil and v ~= part.default then
+				before[#before + 1] = { part, v, d.edits.value(entry.name, part.key) ~= nil }
+				d.set(entry.name, part, part.default, now)
+			end
+		end
+		if #before > 0 then R.undo = { name = entry.name, before = before } end
 	end
 
 	-- What the button under the rows says for entry: "undo" just after Restore defaults, else "restore"; nil when no

@@ -1,8 +1,9 @@
 -- The open panel's parts, each given the others it needs: what the commands change (mod_panel_changes.lua), All mods
 -- (mod_panel_all_mods.lua), the controller (mod_panel_controls.lua), the wait for a key (mod_panel_capture.lua), the
 -- favourites (mod_panel_favorites.lua), the search (mod_panel_search.lua) and its typing (mod_panel_typing.lua), the
--- list, its switches (mod_panel_switches.lua) and its head, the screen, where the player is (mod_panel_nav.lua) and the
--- commands. Out of mod_panel_panel.lua in 0.7.0, which keeps the panel's life.
+-- list, its switches (mod_panel_switches.lua) and its head, the screen, where the player is (mod_panel_nav.lua), the
+-- commands, and the boxes' scrolls (mod_panel_scrolls.lua). Out of mod_panel_panel.lua in 0.7.0, which keeps the
+-- panel's life.
 
 local Changes = require("mod_panel_changes")
 local AllMods = require("mod_panel_all_mods")
@@ -18,6 +19,7 @@ local Favorites = require("mod_panel_favorites")
 local Switches = require("mod_panel_switches")
 local Search = require("mod_panel_search")
 local Typing = require("mod_panel_typing")
+local Scrolls = require("mod_panel_scrolls")
 
 local M = {}
 
@@ -44,6 +46,7 @@ function M.new(d)
 	p.commands = Commands.new({ nav = p.nav, changes = p.changes, capture = p.capture, controls = p.controls,
 		edits = d.edits, catalog = d.catalog, head = p.head, state = d.state, all_rows_of = p.screen.all_rows_of,
 		listing = p.listing, favorites = p.favorites, switches = p.switches, typing = p.typing, classic = classic })
+	p.scrolls = Scrolls.new({ nav = p.nav, listing = p.listing, on = p.controls.on, waiting = p.capture.waiting })
 	return p
 end
 

@@ -16,6 +16,7 @@ local Driver = require("mod_panel_driver")
 local Keys = require("mod_panel_keys")
 local KeyNames = require("mod_panel_key_names")
 local Files = require("mod_panel_files")
+local Reach = require("mod_panel_reach")
 local Folders = require("mod_panel_folders")
 local Catalog = require("mod_panel_catalog")
 local Settings = require("mod_panel_settings")
@@ -29,7 +30,8 @@ local State = require("mod_panel_state")
 local Langs = require("mod_panel_langs")
 local JsMods = require("mod_panel_js_mods")
 
-local VERSION = "1.0.4"
+local VERSION = "1.0.5"
+local FOLDER = "ModPanel"         -- the mod's folder as its archive names it: its files' names start with it
 local TICK_SECONDS = 0.1
 local EARLY = 0.001               -- a frame this close to the next tick reaches it: no tick lost to the clock's steps
 local TICKS_A_SECOND = math.floor(1 / TICK_SECONDS + 0.5)
@@ -153,11 +155,13 @@ local function frame(param)
 end
 
 local function start()
-	local mod_dir, mods_dir = Folders.paths(debug.getinfo(1, "S").source)
+	local source = debug.getinfo(1, "S").source
+	local mod_dir, mods_dir = Folders.paths(source)
 	if mods_dir == nil then
 		log("the mod's folder cannot be told from its script's path: the mod stays off")
 		return false
 	end
+	if not Reach.start(source, log) then return false end
 	local own = mod_dir:match("([^/\\]+)$")
 	local config_path = mod_dir .. "/" .. own .. ".config.json"
 	local state_path = mod_dir .. "/" .. own .. ".state.json"
@@ -166,7 +170,7 @@ local function start()
 	Files.recover(state_path, note_state)
 	local state = State.new(state_path, note_state)
 	local began = os.clock()
-	local names = Folders.started(mods_dir, note_catalog)
+	local names = Folders.started(mods_dir, own, note_catalog)
 	for _, name in ipairs(names) do
 		if name ~= own then
 			Files.recover_other(mods_dir .. "/" .. name .. "/" .. name .. ".config.json",
@@ -181,7 +185,8 @@ local function start()
 		math.floor((os.clock() - began) * 1000 + 0.5))
 	local rows = S.catalog.rows(own)
 	if rows == nil then
-		log("%s.modsmenu.json is missing or broken: the mod stays off", own)
+		log("%s.modsmenu.json is missing or broken: the mod stays off%s", own, own:lower() == FOLDER:lower() and ""
+			or string.format(". Its folder is named %q: name it %s, as in the mod's archive", own, FOLDER))
 		return false
 	end
 	Settings.ensure(config_path, rows, note_settings)

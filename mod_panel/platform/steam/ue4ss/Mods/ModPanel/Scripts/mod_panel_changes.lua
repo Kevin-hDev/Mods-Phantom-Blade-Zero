@@ -3,9 +3,10 @@
 -- shown as a bar. An arrow held with the mouse on a number steps again, faster as it stays held (1, then 2, then 5
 -- steps; times in mod_panel_layout.lua); on the keyboard UE4SS sees the press only, so one press, one step. Enter, or a
 -- click on the value: a switch turns over; an action is armed by a first press ("Press again", 3 s) and sent by a
--- second within 3 s (D32), then says "Sent" 3 s. A bar moved: the nearest value. R, or Restore defaults, and Undo:
--- mod_panel_restore.lua; a change here ends Undo. A read-only row takes nothing, nor a greyed row (D148), but Restore
--- defaults and Undo. On a section's title, Left folds, Right opens, Enter or a click does the other (D150). A key row
+-- second within 3 s (D32), then says "Sent" 3 s. A bar moved: the nearest value. R, or Restore defaults, and Undo,
+-- and one row back to its default (D188): mod_panel_restore.lua; a change here ends Undo. A read-only row takes
+-- nothing, nor a greyed row (D148), but Restore defaults and Undo. On a section's title, Left folds, Right opens,
+-- Enter or a click does the other (D150). A key row
 -- never takes a key another key row of a mod listed uses now, Mod Panel's own and the changes waiting included, nor a
 -- reserved key (D64): one press would do two things. Its steps go past them, and Restore defaults leaves a key row
 -- whose default is taken. Mod Panel's panel key and its controller's button are never both None (D71): a step of one
@@ -85,7 +86,7 @@ function M.new(d)
 
 	local restore = Restore.new({ edits = d.edits, set = set, value = C.value, adjustable = adjustable,
 		leaves = function(entry, row) return is_key(entry, row) and C.taken(entry, row)[row.default] ~= nil end })
-	C.restore, C.label = restore.restore, restore.label
+	C.restore, C.label, C.reset = restore.restore, restore.label, restore.reset
 
 	-- Whether row is one of Mod Panel's doors while the other is None: then None would close both (D71).
 	local function last_door(entry, row)

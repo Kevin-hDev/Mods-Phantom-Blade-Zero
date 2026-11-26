@@ -8,7 +8,7 @@
 -- bound with each modifier alone, or they would do nothing while Shift, the sprint's key, is held (audit of
 -- 5 November 2026). The keys that move in the open panel are bound without, and so are the keys a wait reads (D70).
 -- While the search field types (D186), every key that writes goes to one queue, in the order pressed: the keys that
--- move in the panel write their letter instead of counting (R, Z, C, X, F), and the panel key, when it writes, does
+-- move in the panel write instead of counting (R, Z, C, X, F, Backspace), and the panel key, when it writes, does
 -- not count either; those keys are bound with Shift too at the first typing, or a capital typed would be lost. Enter,
 -- Escape and the arrows still count.
 
@@ -20,9 +20,10 @@ local MODIFIERS = { "SHIFT", "CONTROL", "ALT" }
 local MAX_PENDING = 8             -- presses kept between two frames, for each count, keys caught or typed
 -- The commands a press counts for; the controller's are the same (mod_panel_pad_commands.lua).
 -- top and bottom come only from the controller (L2, R2, D99): no key is bound to them. search: Ctrl+F (D186);
--- typed: the keys written in the search field, counted so that they act as keys do (the pointer's light off, D100).
+-- typed: the keys written in the search field, counted so that they act as keys do (the pointer's light off, D100);
+-- reset: the chosen row back to its default (Backspace, L3, D188).
 M.COUNTS = { "toggle", "escape", "up", "down", "left", "right", "enter", "prev", "next", "restore", "descriptions",
-	"top", "bottom", "favorite", "search", "typed" }
+	"top", "bottom", "favorite", "search", "typed", "reset" }
 local COUNTS = M.COUNTS
 
 -- current: the panel key (Mods Menu's spelling), nil for None. bound[name]: whether that key's bind was made; tried
@@ -210,8 +211,7 @@ function M.typed()
 	return t
 end
 
--- The presses since the last call, by count (toggle, escape, up, down, left, right, enter, prev, next, restore,
--- descriptions, favorite, search, typed, and top and bottom, which only the controller gives), or nil when there were
+-- The presses since the last call, by count (COUNTS; top and bottom only the controller gives), or nil when there were
 -- none: a frame without a press makes no table.
 function M.take()
 	if not P.pending then return nil end

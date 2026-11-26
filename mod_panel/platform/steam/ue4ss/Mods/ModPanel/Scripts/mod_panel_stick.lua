@@ -6,7 +6,11 @@
 -- (CommonAnalogCursor.cpp lines 334 and 428). A direction is held from PRESS on and let go under RELEASE, so a stick
 -- resting near the line does not press again and again. Of the two axes, only one counts, so a diagonal moves the row
 -- or changes the value, never both: the one pushed further, or while a direction is held, its axis until the other
--- passes it by MARGIN (audit of 0.4.3: a thumb trembling near the diagonal swapped them, each swap a press).
+-- passes it by MARGIN (audit of 0.4.3: a thumb trembling near the diagonal swapped them, each swap a press). The
+-- right stick's up-down axis is read with them, for the scroll (mod_panel_scrolls.lua, D190), and handed as the game
+-- gives it: down positive with the controller tried, unlike the left stick's (pushed up, it scrolled down: trial of
+-- 13 November 2026, D191). The engine's own settings do not turn it round (Unreal 5.7, BaseInput.ini), so the
+-- game's must; the scroll learns which way is up (D193).
 
 local Calls = require("mod_panel_calls")
 
@@ -15,22 +19,24 @@ local M = {}
 -- Of a full push. Slate's own navigation by the stick starts at 0.5 (NavigationConfig.cpp, lines 13 and 134).
 local PRESS, RELEASE = 0.5, 0.3
 local MARGIN = 0.2
-local X, Y = "Gamepad_LeftX", "Gamepad_LeftY"
+local X, Y, RIGHT = "Gamepad_LeftX", "Gamepad_LeftY", "Gamepad_RightY"
 -- Each direction by its engine name: its axis, and the sign of a push that way (the engine's: up and right positive).
 M.DIRECTIONS = { Gamepad_LeftStick_Up = { Y, 1 }, Gamepad_LeftStick_Down = { Y, -1 },
 	Gamepad_LeftStick_Left = { X, -1 }, Gamepad_LeftStick_Right = { X, 1 } }
 
 -- held[name]: the direction held at the last read; push: how far the stick was pushed then, nil when not read; lead:
--- the axis of the direction held then, nil when none was.
-local S = { held = {}, push = nil, lead = nil }
+-- the axis of the direction held then, nil when none was; right: the right stick's up-down axis then, as the game
+-- gives it, nil when not read.
+local S = { held = {}, push = nil, lead = nil, right = nil }
 
 local function value(pc, k) return pc:GetInputAnalogKeyState(k) end
 
+-- An axis' value, nil when it cannot be read.
 local function axis(pc, key, name)
 	local k = key(name)
-	if k == nil then return 0 end
+	if k == nil then return nil end
 	local ok, v = pcall(value, pc, k)
-	return ok and type(v) == "number" and v or 0
+	return ok and type(v) == "number" and v or nil
 end
 
 -- Reads both axes once, key(name) giving the engine's key for a name (mod_panel_pad.lua). Returns whether each
@@ -38,10 +44,11 @@ end
 function M.read(pc, key)
 	if not Calls.ok(Calls.ANALOG) then
 		for name in pairs(M.DIRECTIONS) do S.held[name] = false end
-		S.push, S.lead = nil, nil
+		S.push, S.lead, S.right = nil, nil, nil
 		return S.held
 	end
-	local x, y = axis(pc, key, X), axis(pc, key, Y)
+	local x, y = axis(pc, key, X) or 0, axis(pc, key, Y) or 0
+	S.right = axis(pc, key, RIGHT)
 	local ax, ay = math.abs(x), math.abs(y)
 	S.push = math.max(ax, ay)
 	local lead = S.lead
@@ -60,10 +67,13 @@ end
 -- At the panel's opening, before its first read: nothing held, so a push then is judged from PRESS.
 function M.start()
 	for name in pairs(M.DIRECTIONS) do S.held[name] = false end
-	S.lead = nil
+	S.lead, S.right = nil, nil
 end
 
 -- How far the stick was pushed at the last read, from 0 to 1, or nil when its axes cannot be read.
 function M.push() return S.push end
+
+-- The right stick's up-down axis at the last read, from -1 to 1 as the game gives it; nil when it cannot be read.
+function M.right() return S.right end
 
 return M

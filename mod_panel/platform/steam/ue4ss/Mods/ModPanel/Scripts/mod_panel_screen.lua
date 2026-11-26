@@ -136,7 +136,8 @@ function M.new(d)
 	-- item's place in the head (nil: a row is chosen); hover, the place of the list's entry under the pointer (nil:
 	-- none); on_restore, the pointer on Restore defaults; lit, "hide" or "show" under the pointer; opacity, the
 	-- backdrop's %; color, its Background color (D177); icons, ButtonIcons in use; descriptions, whether they show;
-	-- now, the clock; back, whether Escape and Circle come back to the list }.
+	-- now, the clock; back, whether Escape and Circle come back to the list; pin, the chosen band the right stick's
+	-- scroll pins to an edge (mod_panel_scrolls.lua, D192), nil for none: its column's chosen item is then not lit }.
 	function S.paint(state)
 		Icons.use(state.icons)
 		local typing = Keys.typing()
@@ -160,10 +161,13 @@ function M.new(d)
 		local empty = not search.active() and "empty" or d.listing.hidden() > 0 and "search_hidden" or "search_none"
 		ViewHead.empty(say(empty), #list == 0)
 		local on_word, off_word = say("on"), say("off")
+		local pin = state.pin
+		local list_pin, rows_pin = pin and pin.list and pin or nil, pin and not pin.list and pin or nil
 		for i, entry in ipairs(list) do
 			local sw, locked = d.switches.look(entry)
-			View.entry(i, pick(entry.title) or entry.name, entry == chosen, i == state.hover, d.favorites.is(entry.name),
-				sw, locked, on_word, off_word)
+			View.entry(i, pick(entry.title) or entry.name, entry == chosen and list_pin == nil, i == state.hover,
+				d.favorites.is(entry.name), sw, locked, on_word, off_word,
+				list_pin and i == list_pin.item and list_pin.shift or nil)
 		end
 		for i, r in ipairs(rows) do
 			looks[i] = looks[i] or {}
@@ -175,14 +179,16 @@ function M.new(d)
 				value = changes.value(chosen, r)
 			end
 			local folded = r.type == "heading" and d.folds.is_folded(chosen, r)
-			View.row(i, look(looks[i], r, value, i == on_row, word, capture.first(chosen, r), second, folded,
-				changes.locked(chosen, r) ~= nil))
+			local k = look(looks[i], r, value, i == on_row and rows_pin == nil, word, capture.first(chosen, r), second,
+				folded, changes.locked(chosen, r) ~= nil)
+			k.shift = rows_pin and i == rows_pin.item and rows_pin.shift or nil
+			View.row(i, k)
 		end
 		View.hide_from(#rows + 1, #list + 1)
 		local label = chosen and changes.label(chosen, S.all_rows_of(chosen))
 		View.restore(label and say(label), state.on_restore)
-		local keys, pad, words = Hints.lines(S.lang, label, state.back, typing)
-		View.hints(keys, pad, words, Hints.device())
+		local keys, pad, words, named = Hints.lines(S.lang, label, state.back, typing)
+		View.hints(keys, pad, words, named, Hints.device())
 		View.backdrop(state.opacity, state.color)
 		ViewHead.columns(state.descriptions, say("hide"), say("show"), state.lit)
 	end

@@ -40,6 +40,14 @@ local WORDS = {
 	select = "Select",
 	mod = "Mod",
 	favorite = "Favorite",
+	-- One row back to its default (D188), and the key that does it.
+	reset = "Default",
+	backspace = "Backspace",
+	-- L2 and R2: to the first row and to the last (D99, D189).
+	top = "Top",
+	bottom = "Bottom",
+	-- The right stick pushed up or down (D190).
+	scroll = "Scroll",
 	restart = "Applies after a restart.",
 	other_key = "The game may also use this key.",
 	-- Mod Panel's button other than Create (D72): every other button already does something in play.

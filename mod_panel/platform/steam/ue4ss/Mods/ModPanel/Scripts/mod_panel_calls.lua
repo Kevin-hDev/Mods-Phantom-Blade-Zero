@@ -68,6 +68,8 @@ local REQUIRED = {
 	{ UMG .. "Widget", "SetIsEnabled", { BOOL } },
 	{ UMG .. "Widget", "SetRenderScale", { "StructProperty<Vector2D>" } },
 	{ UMG .. "Widget", "SetRenderOpacity", { "number" } },
+	-- The chosen band pinned to an edge of a column the right stick scrolls (D192): Widget.h line 524 in Unreal 5.7.
+	{ UMG .. "Widget", "SetRenderTranslation", { "StructProperty<Vector2D>" } },
 	-- A text cut where its own room ends (D87): Widget.h line 610 in Unreal 5.7.
 	{ UMG .. "Widget", "SetClipping", { "enum" } },
 	{ UMG .. "ContentWidget", "SetContent", { OBJECT } },
@@ -105,6 +107,8 @@ local REQUIRED = {
 	{ UMG .. "VerticalBox", "AddChildToVerticalBox", { OBJECT } },
 	{ UMG .. "VerticalBoxSlot", "SetPadding", { MARGIN } },
 	{ UMG .. "VerticalBoxSlot", "SetSize", { "StructProperty<SlateChildSize>" } },
+	-- The help's lines flush right (D189): VerticalBoxSlot.h line 63 in Unreal 5.7.
+	{ UMG .. "VerticalBoxSlot", "SetHorizontalAlignment", { "enum" } },
 	{ UMG .. "HorizontalBox", "AddChildToHorizontalBox", { OBJECT } },
 	{ UMG .. "HorizontalBoxSlot", "SetSize", { "StructProperty<SlateChildSize>" } },
 	{ UMG .. "HorizontalBoxSlot", "SetPadding", { MARGIN } },   -- HorizontalBoxSlot.h line 48 (D87)
@@ -114,6 +118,10 @@ local REQUIRED = {
 	{ UMG .. "OverlaySlot", "SetPadding", { MARGIN } },
 	{ UMG .. "OverlaySlot", "SetHorizontalAlignment", { "enum" } },
 	{ UMG .. "OverlaySlot", "SetVerticalAlignment", { "enum" } },
+	-- The help's icons on one line or two (D190): WrapBox.h lines 77 and 87, WrapBoxSlot.h line 80 in Unreal 5.7.
+	{ UMG .. "WrapBox", "AddChildToWrapBox", { OBJECT } },
+	{ UMG .. "WrapBox", "SetHorizontalAlignment", { "enum" } },
+	{ UMG .. "WrapBoxSlot", "SetVerticalAlignment", { "enum" } },
 }
 -- Without these, only what needs them is off: the character's camera, whether a cinematic camera has the view, the
 -- game's language (the game's own library as Mods Menu asks it, else the engine's; English without either), the

@@ -1,6 +1,6 @@
 -- The mouse in the open panel: the row, the list entry and the head's item under it, a click on an entry, on a row's
 -- value, on a head's value or box, on Restore defaults, Close, Hide or Show, on the search field or its cross (D186),
--- an arrow held, a bar the player moved.
+-- an arrow held, a bar the player moved, a right click on a row (D188, mod_panel_right_click.lua).
 -- Each row and entry is asked itself whether the pointer is on it, as Dynamic FOV 1.0.4's rows are in play: 0.1.0 first
 -- asked their box, and found nothing under the pointer in the game (D54). It asks the game only where it must: the item
 -- found at the last read first, as the pointer stays on it from frame to frame; else the items the box shows and one on
@@ -20,6 +20,7 @@ local ViewHead = require("mod_panel_view_head")
 local Mouse = require("mod_panel_mouse")
 local Scroll = require("mod_panel_scroll")
 local EntryClick = require("mod_panel_entry_click")
+local RightClick = require("mod_panel_right_click")
 
 local M = {}
 
@@ -31,7 +32,8 @@ local M = {}
 -- "hide" or "show" under the pointer; moved: a row whose bar the player moved, to fraction; mouse_moved: the mouse
 -- itself moved; band: the entry to light, under the pointer while the mouse is in use; pressed: a button, an arrow or
 -- a bar under the pointer is held. on_close, on_restore and lit stay off while the mouse is not in use. search, clear:
--- the search field or its cross clicked, on_search: the pointer on either (D186). A table used again at each read.
+-- the search field or its cross clicked, on_search: the pointer on either (D186). unset: the row under the pointer
+-- right-clicked (D188). A table used again at each read.
 local R = { over = nil, entry = nil, pick = nil, fav = nil, switch = nil, flip = nil, arrow = nil, value = false,
 	head = nil, head_arrow = nil,
 	head_click = false, close = false, on_close = false, restore = false, on_restore = false, hide = false,
@@ -181,6 +183,7 @@ function M.read(rows, entries, keyed)
 	R.head, R.head_arrow, R.head_click, R.hide, R.show, R.lit = nil, nil, false, false, false, nil
 	R.close, R.on_close, R.restore, R.on_restore, R.moved, R.fraction = false, false, false, false, nil, nil
 	R.mouse_moved, R.band, R.pressed, R.search, R.clear, R.on_search = false, nil, false, false, false, false
+	R.unset = nil
 	local F = Frame.get()
 	if F == nil then return R end
 	local before = held
@@ -198,6 +201,7 @@ function M.read(rows, entries, keyed)
 		on_buttons(F, before)
 	end
 	last.row, last.entry, last.head = R.over, R.entry, R.head
+	if RightClick.take() > 0 then R.unset = R.over end
 	local bar = R.over or moving
 	moving = nil
 	local v = bar ~= nil and bar_moved(bar) or nil
@@ -218,6 +222,7 @@ end
 function M.reset(report)
 	held, moving, last.row, last.entry, last.head = nil, nil, nil, nil, nil
 	Mouse.start(report)
+	RightClick.start(report)
 end
 
 return M

@@ -87,9 +87,12 @@ local function folders_in(mods_dir)
 	return names
 end
 
--- The names of the mods UE4SS runs, by name, 256 at most; note(text) is told what could not be done.
-function M.started(mods_dir, note)
+-- The names of the mods UE4SS runs, by name, 256 at most; note(text) is told what could not be done. own, Mod
+-- Panel's folder, runs since this script does: it is listed even when the folders cannot be, where it was left out
+-- unless mods.txt named it, and Mod Panel then stayed off for want of its own descriptor (D195).
+function M.started(mods_dir, own, note)
 	local on, has_list = read_mods_txt(mods_dir)
+	on[own] = true
 	local folders, why = folders_in(mods_dir)
 	if folders == nil then
 		note(string.format("%s: only the mods %s are listed", why,

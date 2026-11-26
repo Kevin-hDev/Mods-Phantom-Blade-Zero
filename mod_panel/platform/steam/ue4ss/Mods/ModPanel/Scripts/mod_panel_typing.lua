@@ -1,13 +1,13 @@
 -- Typing in the search field (D186). Begun by a click on the field or Ctrl+F; the keys that write (mod_panel_keys.lua,
 -- the only holder of whether the field types) then go to the text in their order, Backspace erasing one; Enter ends
 -- the typing, the search kept; Escape erases the search and ends it; Up and Down go to the mod found before or after;
--- the other keys do nothing. A press on anything of the panel but the field and its cross, a click the game got outside
--- the panel, or a button of the controller ends it, the text kept: that frame's keys do nothing more, the pointer and
--- the button then act as always. The cross erases the text. Each change of the text looks for the chosen mod again: it
--- stays while the search finds it, else gives way to the first mod found, or to none, the head left as it is
--- (mod_panel_nav.lua). At the panel's closing the typing ends and the text is erased: a search forgotten would hide
--- mods at the next opening without the player knowing why. What ended each typing is counted for the closing's line.
--- A key held writes again (mod_panel_key_repeat.lua, D187).
+-- the other keys do nothing. A press on anything of the panel but the field and its cross, a right click on a row
+-- (D188), a click the game got outside the panel, or a button of the controller ends it, the text kept: that frame's
+-- keys do nothing more, the pointer and the button then act as always. The cross erases the text. Each change of the
+-- text looks for the chosen mod again: it stays while the search finds it, else gives way to the first mod found, or
+-- to none, the head left as it is (mod_panel_nav.lua). At the panel's closing the typing ends and the text is erased:
+-- a search forgotten would hide mods at the next opening without the player knowing why. What ended each typing is
+-- counted for the closing's line. A key held writes again (mod_panel_key_repeat.lua, D187).
 
 local Keys = require("mod_panel_keys")
 local Usage = require("mod_panel_usage")
@@ -39,7 +39,7 @@ function M.new(d)
 	local function ended(c, R)
 		if c ~= nil then return "pad" end
 		if R.on_search then return nil end
-		if R.pressed then return "press" end
+		if R.pressed or R.unset ~= nil then return "press" end
 		return d.controls.clicked() and "click" or nil
 	end
 
