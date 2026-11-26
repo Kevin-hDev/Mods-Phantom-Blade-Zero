@@ -7,7 +7,7 @@
     "en": "Double and triple jumps in the air, with the game's own dodge animations. A jump pressed just before or just after landing is no longer lost: you jump again as soon as the game allows it.",
     "zh-Hans": "在空中进行二段跳和三段跳，使用游戏自带的闪避动作。落地前一瞬或刚落地时按下的跳跃键不会再被吞掉：游戏一允许，角色就会立即起跳。"
   },
-  "version": "1.0.6",
+  "version": "1.0.8",
   "settings": [
     {
       "key": "Enabled",
@@ -247,6 +247,161 @@
         {
           "value": "100",
           "label": "100%"
+        }
+      ]
+    },
+    {
+      "key": "AirJumpInvulnerable",
+      "type": "toggle",
+      "label": {
+        "en": "Air jump invulnerability",
+        "zh-Hans": "空中跳跃无敌"
+      },
+      "help": {
+        "en": "On: each double or triple jump makes you invulnerable for a short time, like the game's own dodges. A fall from too high still kills you. Off: air jumps give no invulnerability.",
+        "zh-Hans": "开启：每次二段跳或三段跳都会让你短暂无敌，和游戏自带的闪避一样。从过高处坠落仍会死亡。关闭：空中跳跃没有无敌效果。"
+      },
+      "default": true
+    },
+    {
+      "key": "AirJumpInvulnerableTime",
+      "type": "choice",
+      "slider": true,
+      "label": {
+        "en": "Invulnerability time",
+        "zh-Hans": "无敌时间"
+      },
+      "help": {
+        "en": "How long each air jump keeps you invulnerable, counted from the press. 0.25 s is what the game's own dodges give. Each air jump starts the time again.",
+        "zh-Hans": "每次空中跳跃的无敌持续时间，从按键时算起。0.25 秒为游戏自带闪避的无敌时间。每次空中跳跃都会重新计时。"
+      },
+      "default": "0.25",
+      "options": [
+        {
+          "value": "0.15",
+          "label": {
+            "en": "0.15 s",
+            "zh-Hans": "0.15 秒"
+          }
+        },
+        {
+          "value": "0.20",
+          "label": {
+            "en": "0.20 s",
+            "zh-Hans": "0.20 秒"
+          }
+        },
+        {
+          "value": "0.25",
+          "label": {
+            "en": "0.25 s",
+            "zh-Hans": "0.25 秒"
+          }
+        },
+        {
+          "value": "0.30",
+          "label": {
+            "en": "0.30 s",
+            "zh-Hans": "0.30 秒"
+          }
+        },
+        {
+          "value": "0.35",
+          "label": {
+            "en": "0.35 s",
+            "zh-Hans": "0.35 秒"
+          }
+        },
+        {
+          "value": "0.40",
+          "label": {
+            "en": "0.40 s",
+            "zh-Hans": "0.40 秒"
+          }
+        },
+        {
+          "value": "0.45",
+          "label": {
+            "en": "0.45 s",
+            "zh-Hans": "0.45 秒"
+          }
+        },
+        {
+          "value": "0.50",
+          "label": {
+            "en": "0.50 s",
+            "zh-Hans": "0.50 秒"
+          }
+        },
+        {
+          "value": "0.55",
+          "label": {
+            "en": "0.55 s",
+            "zh-Hans": "0.55 秒"
+          }
+        },
+        {
+          "value": "0.60",
+          "label": {
+            "en": "0.60 s",
+            "zh-Hans": "0.60 秒"
+          }
+        },
+        {
+          "value": "0.65",
+          "label": {
+            "en": "0.65 s",
+            "zh-Hans": "0.65 秒"
+          }
+        },
+        {
+          "value": "0.70",
+          "label": {
+            "en": "0.70 s",
+            "zh-Hans": "0.70 秒"
+          }
+        },
+        {
+          "value": "0.75",
+          "label": {
+            "en": "0.75 s",
+            "zh-Hans": "0.75 秒"
+          }
+        },
+        {
+          "value": "0.80",
+          "label": {
+            "en": "0.80 s",
+            "zh-Hans": "0.80 秒"
+          }
+        },
+        {
+          "value": "0.85",
+          "label": {
+            "en": "0.85 s",
+            "zh-Hans": "0.85 秒"
+          }
+        },
+        {
+          "value": "0.90",
+          "label": {
+            "en": "0.90 s",
+            "zh-Hans": "0.90 秒"
+          }
+        },
+        {
+          "value": "0.95",
+          "label": {
+            "en": "0.95 s",
+            "zh-Hans": "0.95 秒"
+          }
+        },
+        {
+          "value": "1.00",
+          "label": {
+            "en": "1.00 s",
+            "zh-Hans": "1.00 秒"
+          }
         }
       ]
     },

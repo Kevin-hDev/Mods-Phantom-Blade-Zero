@@ -1,22 +1,25 @@
 -- Dodge Jump for Phantom Blade Zero: double and triple jumps in the air, with the game's own dodge animations, and a
 -- jump pressed just before or just after a landing kept until the game takes it, each air jump with a sound of the
--- game's dodges. Settings (Enabled, Chains, the air jumps' speed and sound volume, and the air jump's and the jump's
--- buttons, controller and keyboard) in DodgeJump.config.json in the mod's folder, changed in Mods Menu (Nexus 149)
--- or by hand; read each time a save is loaded, and again within a second of a change saved in the menu.
+-- game's dodges and, for a time, their invulnerability. Settings (Enabled, Chains, the air jumps' speed, sound volume
+-- and invulnerability, and the air jump's and the jump's buttons, controller and keyboard) in DodgeJump.config.json
+-- in the mod's folder, changed in Mods Menu (Nexus 149) or by hand; read each time a save is loaded, and again
+-- within a second of a change saved in the menu.
 --
 -- The work happens in the player controller's ReceiveTick, as in Tap Strafe and Jump Strafe. Settings and menu
 -- handling follow Tap Strafe's main.lua.
 
 local U = require("dodge_jump_unreal")
 local Settings = require("dodge_jump_settings")
+local File = require("dodge_jump_settings_file")
 local Menu = require("dodge_jump_menu")
 local Air = require("dodge_jump_air")
 local Land = require("dodge_jump_landing")
 local Keys = require("dodge_jump_keys")
 local Objects = require("dodge_jump_objects")
 local Sound = require("dodge_jump_sound")
+local Guard = require("dodge_jump_guard")
 
-local VERSION = "1.0.6"
+local VERSION = "1.0.8"
 local CONTROLLER_TICK = "/Game/PBZContent/Blueprint/Character/Player/BP_PlayerController.BP_PlayerController_C:ReceiveTick"
 local CLIENT_RESTART = "/Script/Engine.PlayerController:ClientRestart"
 local FALLING = 3                 -- EMovementMode::MOVE_Falling: jumps and falls
@@ -49,7 +52,7 @@ local function load_settings()
 	if SETTINGS_PATH == nil then
 		s = Settings.resolve({}, warn)
 	else
-		s = Settings.load(SETTINGS_PATH, warn)
+		s = File.load(SETTINGS_PATH, warn)
 	end
 	if s == nil then
 		S.retries = S.retries + 1
@@ -113,6 +116,8 @@ end
 
 local function on_tick(controller)
 	local now = os.clock()
+	-- Before anything can end the tick: an invulnerability whose time is up, or switched off, never stays.
+	Guard.frame(now, S.settings.invulnerable > 0, log)
 	local pawn = nil
 	pcall(function() pawn = controller.Pawn end)
 	if not U.is_valid(pawn) then return end
@@ -124,6 +129,7 @@ local function on_tick(controller)
 		S.pawn, S.cmc, S.in_air, S.retries, S.restarted = addr, nil, false, 0, false
 		Objects.forget()
 		Sound.forget()
+		Guard.forget(log)
 		Land.reset(true)
 		load_settings()
 	end
@@ -162,6 +168,7 @@ local function on_tick(controller)
 		local jumped = Air.update(controller, pawn, s.air_keys, s.chains * 2, s.speed,
 			s.volume / Settings.MAX_VOLUME, now, log)
 		S.air_jumps = S.air_jumps + jumped
+		if jumped > 0 and s.invulnerable > 0 then Guard.start(pawn, s.invulnerable, now, log) end
 		-- A press that made an air jump is not a jump to keep, when the two share a button.
 		Land.air(controller, jump_keys, now, jumped > 0)
 	end
@@ -200,7 +207,7 @@ local function on_restart()
 end
 
 log("Dodge Jump %s loaded", VERSION)
-if SETTINGS_PATH ~= nil then Settings.ensure_file(SETTINGS_PATH, warn) end
+if SETTINGS_PATH ~= nil then File.ensure_file(SETTINGS_PATH, warn) end
 -- Last: once it is set, ClientRestart can run the mod on the game thread while UE4SS's own thread is still in this
 -- file, and two threads in one Lua state can corrupt it (crash audit, 4 November 2026).
 local ok, err = pcall(function() RegisterHook(CLIENT_RESTART, on_restart) end)

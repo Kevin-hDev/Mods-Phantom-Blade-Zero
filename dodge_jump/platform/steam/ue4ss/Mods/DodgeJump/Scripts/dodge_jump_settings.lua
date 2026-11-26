@@ -1,12 +1,10 @@
--- Dodge Jump's settings: <ModName>.config.json in the mod's folder, the file Mods Menu (Nexus 149) edits, so the menu
--- and a hand edit change the same and only settings file. Tolerant reading: an unknown key is ignored, a missing or
--- wrong value falls back to its default and is reported in UE4SS.log.
--- Same file handling as Tap Strafe's tap_strafe_settings.lua, plus the length check in trim and the upgrade of an
--- earlier version's file (dodge_jump_upgrade.lua); only the keys and their values differ.
+-- Dodge Jump's settings: their keys, bounds and defaults, and how a value of the settings file is read. Tolerant
+-- reading: an unknown key is ignored, a missing or wrong value falls back to its default and is reported in
+-- UE4SS.log. The file itself (<ModName>.config.json in the mod's folder, the one Mods Menu, Nexus 149, edits) is
+-- read and written by dodge_jump_settings_file.lua.
 
 local Json = require("dodge_jump_json")
 local Buttons = require("dodge_jump_buttons")
-local Upgrade = require("dodge_jump_upgrade")
 
 local M = {}
 
@@ -23,12 +21,13 @@ M.MIN_SPEED, M.MAX_SPEED = 1, 3
 -- Volume: the air jumps' sounds, 0 (none) to 100 % (their measured loudness), asked by Kevin on 5 November 2026.
 -- The menu offers steps of 5; a hand edit is kept to the percent.
 M.MAX_VOLUME = 100
-M.DEFAULTS = { enabled = true, chains = 1, speed = 1, volume = 100 }
+-- Invulnerability: each air jump gives the game's own dodge invulnerability for a time, 0.15 to 1 s (Kevin,
+-- 26 November 2026: "une option activable", "une plage de réglage entre 0.15 et 1"). 0.25 s is what the game's
+-- ground dodges give (measured in game the same day). The menu offers steps of 0.05; a hand edit is kept to the
+-- hundredth.
+M.MIN_INVULNERABLE, M.MAX_INVULNERABLE = 0.15, 1
+M.DEFAULTS = { enabled = true, chains = 1, speed = 1, volume = 100, invulnerable = true, invulnerable_time = 0.25 }
 
-local MAX_FILE_BYTES = 16384
-local NO_SUCH_FILE = 2
--- The copy of a file being upgraded, kept until the next start finds the new file in place.
-local BEFORE_UPGRADE = ".before-1.0.2"
 -- A hand edit may write a switch as text, or as the number 0 or 1.
 local BOOLEANS = { ["true"] = true, yes = true, on = true, ["1"] = true,
 	["false"] = false, no = false, off = false, ["0"] = false }
@@ -43,9 +42,10 @@ local function trim(s)
 end
 
 -- A text value as the settings compare it, trimmed and lowercase; nil for any other value.
-local function word(value)
+function M.word(value)
 	return type(value) == "string" and trim(value):lower() or nil
 end
+local word = M.word
 
 local function switch(raw, key, name, default, warn)
 	local value = raw[key]
@@ -96,25 +96,34 @@ local function button(raw, row, warn)
 end
 
 -- raw: the file's keys, lowercased. air_keys and jump_keys: the controller's button, then the keyboard's.
+-- invulnerable: the seconds of invulnerability an air jump gives, 0 for none. The mod's switch is read here and
+-- nowhere else for it: with the mod off it is 0, whatever the file says.
 function M.resolve(raw, warn)
+	local enabled = switch(raw, "enabled", "Enabled", M.DEFAULTS.enabled, warn)
+	local invulnerable = switch(raw, "airjumpinvulnerable", "AirJumpInvulnerable", M.DEFAULTS.invulnerable, warn)
+	local seconds = number(raw, "AirJumpInvulnerableTime", M.MIN_INVULNERABLE, M.MAX_INVULNERABLE,
+		M.DEFAULTS.invulnerable_time, 100, "%.2f", warn)
 	return {
-		enabled = switch(raw, "enabled", "Enabled", M.DEFAULTS.enabled, warn),
+		enabled = enabled,
 		chains = chains(raw, warn),
 		speed = number(raw, "AirJumpSpeed", M.MIN_SPEED, M.MAX_SPEED, M.DEFAULTS.speed, 10, "%.1f", warn),
 		volume = number(raw, "AirJumpSoundVolume", 0, M.MAX_VOLUME, M.DEFAULTS.volume, 1, "%d", warn),
+		invulnerable = enabled and invulnerable and seconds or 0,
 		air_keys = { button(raw, Buttons.AIR_PAD, warn), button(raw, Buttons.AIR_KEY, warn) },
 		jump_keys = { button(raw, Buttons.JUMP_PAD, warn), button(raw, Buttons.JUMP_KEY, warn) },
 	}
 end
 
 function M.describe(s)
-	return string.format("mod %s, chains %d, speed %g, sound %d%%, air jump %s, jump %s", s.enabled and "on" or "off",
-		s.chains, s.speed, s.volume, table.concat(s.air_keys, " / "), table.concat(s.jump_keys, " / "))
+	return string.format("mod %s, chains %d, speed %g, sound %d%%, invulnerable %s, air jump %s, jump %s",
+		s.enabled and "on" or "off", s.chains, s.speed, s.volume,
+		s.invulnerable > 0 and string.format("%.2f s", s.invulnerable) or "off",
+		table.concat(s.air_keys, " / "), table.concat(s.jump_keys, " / "))
 end
 
 -- The folder of the mod whose script is at script_path (".../DodgeJump/Scripts/main.lua"), or nil.
 function M.mod_dir(script_path)
-	return script_path:gsub("^@", ""):match("^(.*)[/\\]Scripts[/\\][^/\\]+$")
+	return require("dodge_jump_reach").script(script_path):match("^(.*)[/\\]Scripts[/\\][^/\\]+$")
 end
 
 -- The menu looks for <ModName>.config.json, ModName being the mod's folder name.
@@ -127,105 +136,11 @@ end
 function M.default_text()
 	local entries = { { "Enabled", M.DEFAULTS.enabled }, { "Chains", tostring(M.DEFAULTS.chains) },
 		{ "AirJumpSpeed", string.format("%.1f", M.DEFAULTS.speed) },
-		{ "AirJumpSoundVolume", tostring(M.DEFAULTS.volume) } }
+		{ "AirJumpSoundVolume", tostring(M.DEFAULTS.volume) },
+		{ "AirJumpInvulnerable", M.DEFAULTS.invulnerable },
+		{ "AirJumpInvulnerableTime", string.format("%.2f", M.DEFAULTS.invulnerable_time) } }
 	for _, row in ipairs(Buttons.ROWS) do entries[#entries + 1] = { row.name, row.default } end
 	return Json.encode(entries)
-end
-
--- The text reaches the disk at the close, so a failed close (a full disk) fails the write too.
-local function write_whole(path, text)
-	local f = io.open(path, "wb")
-	local ok = f ~= nil and f:write(text) ~= nil
-	if f ~= nil then ok = f:close() == true and ok end
-	return ok
-end
-
--- Written to a temporary file, then renamed: the config is never seen half written.
-local function create(path, warn)
-	local temporary = path .. ".tmp"
-	if write_whole(temporary, M.default_text()) and os.rename(temporary, path) then
-		warn("created the settings file with the defaults")
-	else
-		os.remove(temporary)
-		warn("could not create the settings file; the Mods Menu cannot change the settings until it exists")
-	end
-end
-
--- Written whole beside the file, then the old file is moved aside and the new one takes its place. Windows cannot
--- rename over a file, so for a moment there is no settings file: a start that finds only the copy puts it back.
-local function replace(path, text)
-	local temporary, before = path .. ".tmp", path .. BEFORE_UPGRADE
-	if not write_whole(temporary, text) or not os.rename(path, before) then
-		os.remove(temporary)
-		return false
-	end
-	if os.rename(temporary, path) then return true end
-	os.rename(before, path)
-	os.remove(temporary)
-	return false
-end
-
-local function lowered(values)
-	local raw = {}
-	for key, value in pairs(values) do raw[key:lower()] = value end
-	return raw
-end
-
--- An earlier version's file gets the rows that keep its choices; one the decoder cannot read is left to load().
-local function upgrade(path, text, warn)
-	local values = Json.decode(text)
-	if values == nil then return end
-	local new = Upgrade.new_text(text, lowered(values), word)
-	if new == nil then return end
-	local added = Json.decode(new)
-	local air = string.format("%s / %s", Buttons.JUMP_PAD.default, Buttons.JUMP_KEY.default)
-	if added ~= nil and added[Buttons.AIR_PAD.name] ~= nil and replace(path, new) then
-		warn(string.format("the earlier version's Button Jump is carried over: air jumps on %s", air))
-	else
-		warn(string.format("could not carry the earlier version's Button Jump over (air jumps on %s); air jumps stay "
-			.. "on the default buttons, trying again at the next start", air))
-	end
-end
-
--- At start: the file is made when missing (the menu's bridge only replaces an existing config), put back when an
--- upgrade stopped halfway, and upgraded when it comes from an earlier version.
-function M.ensure_file(path, warn)
-	local before = path .. BEFORE_UPGRADE
-	local f, _, code = io.open(path, "rb")
-	if f == nil then
-		if code ~= NO_SUCH_FILE then return end
-		if not os.rename(before, path) then
-			create(path, warn)
-			return
-		end
-		warn("put back the settings file from an upgrade that stopped halfway")
-		f = io.open(path, "rb")
-		if f == nil then return end
-	else
-		-- The last start's upgrade is done: its copy can go.
-		os.remove(before)
-	end
-	local text = f:read(MAX_FILE_BYTES)
-	f:close()
-	upgrade(path, text or "", warn)
-end
-
--- Returns the settings, or nil when the file exists but cannot be read at this moment (the caller tries again).
-function M.load(path, warn)
-	local f, _, code = io.open(path, "rb")
-	if f == nil then
-		if code ~= NO_SUCH_FILE then return nil end
-		create(path, warn)
-		return M.resolve({}, warn)
-	end
-	local text = f:read(MAX_FILE_BYTES)
-	f:close()
-	local values, reason = Json.decode(text or "")
-	if values == nil then
-		warn(string.format("the settings file is not valid JSON (%s); using the defaults", reason))
-		return M.resolve({}, warn)
-	end
-	return M.resolve(lowered(values), warn)
 end
 
 return M

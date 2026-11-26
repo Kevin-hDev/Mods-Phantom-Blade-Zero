@@ -10,6 +10,8 @@ local M = {}
 
 -- The class of the dodges the mod plays, and follows in the air.
 M.MONTAGE = "/Script/Engine.AnimMontage"
+-- What every class is, a blueprint's included.
+local CLASS = "/Script/CoreUObject.Class"
 
 local kept = {}                   -- by path
 
@@ -29,6 +31,32 @@ function M.find(path, class)
 	if not usable(obj, class) then obj = nil end
 	kept[path] = obj
 	return obj
+end
+
+local function found(path)
+	local obj = kept[path]
+	if not U.is_valid(obj) then
+		obj = nil
+		pcall(function() obj = StaticFindObject(path) end)
+		if not U.is_valid(obj) then obj = nil end
+		kept[path] = obj
+	end
+	return obj
+end
+
+-- The class at path if it descends from the class at base (two full paths), checked again at each use. Otherwise
+-- nil and why: "not loaded", or "not what the mod expects" for anything else found there.
+function M.class(path, base)
+	local parent, class = found(base), found(path)
+	if parent == nil or class == nil then return nil, "not loaded" end
+	-- IsChildOf reads its object as a class without checking (LuaUClass.cpp, UE4SS 1ceefac8): asked of a kept object
+	-- whose address something else took, it would read the wrong type. So the object is checked to be a class first.
+	if usable(class, CLASS) then
+		local ok, yes = pcall(function() return class:IsChildOf(parent) end)
+		if ok and yes == true then return class end
+	end
+	kept[path] = nil
+	return nil, "not what the mod expects"
 end
 
 -- A new pawn (a loaded save, a respawn): what the last level held may be gone.
