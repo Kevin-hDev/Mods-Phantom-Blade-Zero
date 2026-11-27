@@ -33,7 +33,7 @@
     "zh-Hans": "在游戏中统一调整所有 UE4SS 模组设置的面板，读取的文件与模组菜单相同。按面板按键（默认 F1）或控制器的创建键打开。",
     "zh-Hant": "在遊戲中統一調整所有 UE4SS 模組設定的面板，讀取的檔案與模組選單相同。按下面板按鍵（預設為 F1）或控制器的建立按鈕即可開啟。"
   },
-  "version": "1.0.6",
+  "version": "1.0.7",
   "settings": [
     {
       "key": "Enabled",
@@ -1455,6 +1455,87 @@
       "max": 115,
       "step": 5,
       "default": 100
+    },
+    {
+      "key": "PanelSide",
+      "type": "choice",
+      "label": {
+        "en": "Panel position",
+        "de": "Panelposition",
+        "es-419": "Posición del panel",
+        "es-ES": "Posición del panel",
+        "fr": "Position du panneau",
+        "it": "Posizione del pannello",
+        "ja": "パネルの位置",
+        "ko": "패널 위치",
+        "pt-BR": "Posição do painel",
+        "pt-PT": "Posição do painel",
+        "ru": "Положение панели",
+        "th": "ตำแหน่งแผง",
+        "vi": "Vị Trí Bảng",
+        "zh-Hans": "面板位置",
+        "zh-Hant": "面板位置"
+      },
+      "help": {
+        "en": "Which edge of the screen the panel stands against. The game shows on the other side.",
+        "de": "An welchem Bildschirmrand das Panel steht. Auf der anderen Seite bleibt das Spiel sichtbar.",
+        "es-419": "El borde de la pantalla contra el que se ubica el panel. El juego se ve del otro lado.",
+        "es-ES": "El borde de la pantalla contra el que se coloca el panel. El juego se ve en el otro lado.",
+        "fr": "Le bord de l'écran contre lequel le panneau se place. Le jeu se voit de l'autre côté.",
+        "it": "Il bordo dello schermo contro cui si colloca il pannello. Il gioco resta visibile dall'altro lato.",
+        "ja": "パネルを画面のどちらの端に置くかです。反対側にはゲームが見えます。",
+        "ko": "패널을 화면의 어느 쪽 가장자리에 둘지 정합니다. 반대쪽에는 게임이 보입니다.",
+        "pt-BR": "A borda da tela contra a qual o painel fica. O jogo aparece do outro lado.",
+        "pt-PT": "A margem do ecrã junto à qual o painel fica. O jogo vê-se do outro lado.",
+        "ru": "К какому краю экрана прижата панель. С другой стороны видна игра.",
+        "th": "ขอบจอที่แผงจะไปชิด อีกด้านหนึ่งจะเห็นเกม",
+        "vi": "Cạnh màn hình mà bảng nằm sát vào. Trò chơi hiện ở phía bên kia.",
+        "zh-Hans": "面板靠在屏幕的哪一侧边缘。另一侧显示游戏画面。",
+        "zh-Hant": "面板靠在螢幕的哪一側邊緣。另一側顯示遊戲畫面。"
+      },
+      "default": "Right",
+      "options": [
+        {
+          "value": "Right",
+          "label": {
+            "en": "Right",
+            "de": "Rechts",
+            "es-419": "Derecha",
+            "es-ES": "Derecha",
+            "fr": "Droite",
+            "it": "Destra",
+            "ja": "右",
+            "ko": "오른쪽",
+            "pt-BR": "Direita",
+            "pt-PT": "Direita",
+            "ru": "Справа",
+            "th": "ขวา",
+            "vi": "Phải",
+            "zh-Hans": "右",
+            "zh-Hant": "右"
+          }
+        },
+        {
+          "value": "Left",
+          "label": {
+            "en": "Left",
+            "de": "Links",
+            "es-419": "Izquierda",
+            "es-ES": "Izquierda",
+            "fr": "Gauche",
+            "it": "Sinistra",
+            "ja": "左",
+            "ko": "왼쪽",
+            "pt-BR": "Esquerda",
+            "pt-PT": "Esquerda",
+            "ru": "Слева",
+            "th": "ซ้าย",
+            "vi": "Trái",
+            "zh-Hans": "左",
+            "zh-Hant": "左"
+          }
+        }
+      ]
     },
     {
       "key": "PanelOpacity",

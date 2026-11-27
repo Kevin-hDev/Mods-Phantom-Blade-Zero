@@ -1,6 +1,6 @@
--- The panel's backdrop: the right of the screen darkened, fading in from the left, without blur (the cleanest of the
--- looks tried in play for Dynamic FOV, 4 November 2026; a blur's edge cannot fade). How dark it is, the player chooses
--- (PanelOpacity); the fade stays as soft at every darkness. Taken from Dynamic FOV 1.0.4
+-- The panel's backdrop: the panel's side of the screen darkened, fading in from the middle (D204), without blur (the
+-- cleanest of the looks tried in play for Dynamic FOV, 4 November 2026; a blur's edge cannot fade). How dark it is,
+-- the player chooses (PanelOpacity); the fade stays as soft at every darkness. Taken from Dynamic FOV 1.0.4
 -- (dynamic_fov_panel_backdrop.lua), made one band at a time for a build in slices (D38).
 
 local L = require("mod_panel_layout")
@@ -9,8 +9,8 @@ local M = {}
 
 M.BANDS = L.FADE_STEPS + 1        -- the fade's bands, then the strip
 
--- 0 at the fade's left edge, 1 where the strip is full; flat at both ends (no first derivative nor second), so neither
--- the edge nor the join with the strip shows as a line.
+-- 0 at the fade's outer edge (toward the middle of the screen), 1 where the strip is full; flat at both ends (no first
+-- derivative nor second), so neither the edge nor the join with the strip shows as a line.
 local function ease(t)
 	if t <= 0 then return 0 end
 	if t >= 1 then return 1 end
@@ -25,17 +25,23 @@ end
 
 -- Where band i of M.BANDS stands for a strip full from strip (a share of the screen's width) to the right edge, and a
 -- fade covering the darkest backdrop the player may choose (max, in %): its left and right edges, then where its middle
--- sits in screen widths left of the strip, which the strip's place does not change (D90).
-function M.span(i, max, strip)
-	if i >= M.BANDS then return strip, 1, 0 end
+-- sits in screen widths from the strip, which the strip's place does not change (D90). On the left (D204), the strip
+-- is full from the left edge to strip, and every band is the right's turned over around strip.
+function M.span(i, max, strip, left)
+	if i >= M.BANDS then
+		if left then return 0, strip, 0 end
+		return strip, 1, 0
+	end
 	local widest = fade_width(max / 100)
 	local step = widest / L.FADE_STEPS
 	local x1 = strip - widest + (i - 1) * step
-	return x1, x1 + step, widest - (i - 1) * step - step / 2
+	local from_strip = widest - (i - 1) * step - step / 2
+	if left then return 2 * strip - x1 - step, 2 * strip - x1, from_strip end
+	return x1, x1 + step, from_strip
 end
 
 -- Band i under canvas, clear, by B (mod_panel_make.lua), the three columns shown. Returns the band, its slot, and where
--- its middle sits left of the strip.
+-- its middle sits from the strip.
 function M.band(B, canvas, i, max)
 	local x1, x2, from_strip = M.span(i, max, L.STRIP)
 	local b = B.new("Border")

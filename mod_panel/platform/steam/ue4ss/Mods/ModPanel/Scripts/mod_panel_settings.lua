@@ -28,6 +28,8 @@ M.COLOR = "PanelColor"
 -- The panel's size, in %, on the steps of its row (D199); UNSCALED, the size of every version before 1.0.6, when the
 -- descriptor has no such row to give its range.
 M.SCALE, M.UNSCALED = "PanelScale", 100
+-- The screen's edge the panel stands against (D203); RIGHT, every version's before 1.0.7, when the row is missing.
+M.SIDE, M.RIGHT, M.LEFT = "PanelSide", "Right", "Left"
 -- Rows of Mod Panel that its own page leaves out: Enabled only in Mods Menu, which can turn it back on (D22); the
 -- freeze and the background, at the head of the list (D28).
 M.HIDDEN = { Enabled = true, [M.FREEZE] = true, [M.OPACITY] = true }
@@ -112,8 +114,8 @@ function M.ensure(path, rows, note)
 end
 
 -- The settings in use, from Mod Panel's entry in the catalog (nil when it is not shown), each value checked against
--- its row: { enabled, panel_key, pad_button, icons, opacity, color, scale, freeze, navigation, classic, combo,
--- language }.
+-- its row: { enabled, panel_key, pad_button, icons, opacity, color, scale, side, left (side is LEFT), freeze,
+-- navigation, classic, combo, language }.
 -- The panel key can be any key Mod Panel can name, as a wait writes it (D69, mod_panel_capture.lua). combo: { first,
 -- second }, two buttons of their lists, neither None and not the same, else nil: no combination.
 function M.from(entry, rows)
@@ -160,6 +162,7 @@ function M.from(entry, rows)
 		v = math.min(r.max, r.min + r.step * math.floor((v - r.min) / r.step + 0.5))
 		return math.tointeger(v) or M.UNSCALED
 	end
+	local side = value(M.SIDE, listed) or M.RIGHT
 	return {
 		enabled = value("Enabled", boolean),
 		panel_key = value(M.PANEL_KEY, key),
@@ -173,15 +176,18 @@ function M.from(entry, rows)
 		language = value(M.LANGUAGE, listed),
 		color = value(M.COLOR, listed),
 		scale = scale(),
+		side = side,
+		left = side == M.LEFT,
 	}
 end
 
 -- For the log.
 function M.describe(s)
-	return string.format("%s, panel key %s, background %s %% %s, size %d %%, button %s, combination %s, icons %s, "
-		.. "freeze %s, navigation %s, language %s", s.enabled and "on" or "off", tostring(s.panel_key),
-		s.opacity and Json.number_text(s.opacity) or "?", tostring(s.color), s.scale, tostring(s.pad_button),
-		s.combo and s.combo[1] .. " + " .. s.combo[2] or "none", tostring(s.icons), s.freeze and "on" or "off",
+	return string.format("%s, panel key %s, background %s %% %s, size %d %%, side %s, button %s, combination %s, "
+		.. "icons %s, freeze %s, navigation %s, language %s", s.enabled and "on" or "off", tostring(s.panel_key),
+		s.opacity and Json.number_text(s.opacity) or "?", tostring(s.color), s.scale, tostring(s.side),
+		tostring(s.pad_button), s.combo and s.combo[1] .. " + " .. s.combo[2] or "none", tostring(s.icons),
+		s.freeze and "on" or "off",
 		tostring(s.navigation), tostring(s.language))
 end
 

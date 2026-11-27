@@ -81,16 +81,17 @@ function M.empty(phrase, shown)
 	if shown then text(F.shown, F.empty, phrase) end
 end
 
--- The descriptions shown or hidden: the columns where that wants them at the panel's size (scale, in %, D199), the
--- descriptions' column, Hide and Show with their words, the one under the pointer lit (lit: "hide", "show" or nil).
--- Places and scales the game refused are all set again at the next frame.
-function M.columns(shown, hide, show, lit, scale)
+-- The descriptions shown or hidden: the columns where that wants them at the panel's size (scale, in %, D199) on its
+-- side (left: against the left edge, D203), the descriptions' column, Hide and Show with their words, the one under
+-- the pointer lit (lit: "hide", "show" or nil). Places and scales the game refused are all set again at the next
+-- frame.
+function M.columns(shown, hide, show, lit, scale, left)
 	local F = Frame.get()
 	if F == nil then return end
 	local sh = F.shown
-	if F.columns ~= shown or F.scale ~= scale then
-		local placed = Columns.apply(F, shown, scale, P.tried)
-		if Scale.apply(F, scale, P.tried) and placed then F.columns, F.scale = shown, scale end
+	if F.columns ~= shown or F.scale ~= scale or F.left ~= left then
+		local placed = Columns.apply(F, shown, scale, left, P.tried)
+		if Scale.apply(F, scale, P.tried) and placed then F.columns, F.scale, F.left = shown, scale, left end
 	end
 	visible(sh, F.descriptions_body, on(shown, L.SELF_HIT_TEST_INVISIBLE))
 	visible(sh, F.descriptions_bar, on(shown, L.SELF_HIT_TEST_INVISIBLE))

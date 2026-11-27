@@ -1,9 +1,9 @@
 -- Where the columns and the backdrop stand: the three columns, or, the descriptions hidden, the list and the settings
--- slid to the right edge, the help under them, and the backdrop narrowed behind them (D90); each at the panel's size
--- (D199, L.places). Only the places change, numbers handed to the slots the frame kept (F.slots, and each band's): the
--- shown panel takes no new piece. Hide, at
--- the right end of the descriptions' head, and Show, at the right end of the settings' head, are made here with the
--- frame; the two stand where the other was once the columns slid, so one place shows and hides.
+-- against the panel's edge, the help under them, and the backdrop narrowed behind them (D90); each at the panel's size
+-- (D199) and on its side (D203, L.places). Only the places change, numbers handed to the slots the frame kept (F.slots,
+-- and each band's): the shown panel takes no new piece. Hide, at the right end of the descriptions' head, and Show, at
+-- the right end of the settings' head, are made here with the frame. On the right, the two stand where the other was
+-- once the columns slid, so one place shows and hides; on the left, Show stands nearer the edge (D205).
 
 local L = require("mod_panel_layout")
 local Backdrop = require("mod_panel_backdrop")
@@ -44,12 +44,13 @@ function M.add_corner(F, add, x, bar, button, text)
 end
 
 -- Puts frame F's columns, help and backdrop where shown (the descriptions shown or not) wants them at size scale (in
--- %); the descriptions' pieces only while shown, hidden otherwise. The help's height and the bodies' room over it are
--- offsets in the screen's units, which the scale boxes do not scale: they take the size here. tried(ok) counts what
--- the game refused. Returns whether every slot took its place: one refused is set again at the next frame, with the
--- others. The backdrop's fade keeps its width (L.FADE_WIDTH, D201): only where its strip starts moves.
-function M.apply(F, shown, scale, tried)
-	local p, all = L.places(shown, scale), true
+-- %), on the left when left (D203); the descriptions' pieces only while shown, hidden otherwise. The help's height and
+-- the bodies' room over it are offsets in the screen's units, which the scale boxes do not scale: they take the size
+-- here. tried(ok) counts what the game refused. Returns whether every slot took its place: one refused is set again at
+-- the next frame, with the others. The backdrop's fade keeps its width (L.FADE_WIDTH, D201): only where its strip
+-- starts moves, and on the left it faces right (D204).
+function M.apply(F, shown, scale, left, tried)
+	local p, all = L.places(shown, scale, left), true
 	local function place(slot, x, y1, y2)
 		if not tried(pcall(set_anchors, slot, x[1], y1, x[2], y2)) then all = false end
 	end
@@ -71,7 +72,7 @@ function M.apply(F, shown, scale, tried)
 	offsets(s.list_body, p.above_hints)
 	offsets(s.settings_body, p.above_hints)
 	for i, band in ipairs(F.bands) do
-		local x1, x2 = Backdrop.span(i, F.max, p.strip)
+		local x1, x2 = Backdrop.span(i, F.max, p.strip, p.left)
 		place(band.slot, { x1, x2 }, 0, 1)
 	end
 	return all

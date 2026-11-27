@@ -20,10 +20,11 @@ M.ELLIPSIS, M.CLIP_TO_BOUNDS = 1, 1
 M.FILL_SIZE = { SizeRule = 1, Value = 1.0 }   -- a box's child that takes the room left
 M.Z_ORDER = 80
 
--- Places, in fractions of the screen. The columns stick to the right edge: the list, the settings, the descriptions.
+-- Places, in fractions of the screen. The columns stick to the right edge: the list, the settings, the descriptions;
+-- on the left (Panel position, D203), the same in the same order, against the left edge (L.places, D205).
 M.TOP, M.BOTTOM = 0.06, 0.95
 M.HEADER = 0.075                  -- a column's head: its title and a smaller text under it; its body starts below
-M.SIDE, M.GAP = 0.025, 0.02       -- the right margin; between two columns
+M.SIDE, M.GAP = 0.025, 0.02       -- the margin at the screen's edge the panel stands against; between two columns
 -- 12.5 and 25 % until 0.3.0. The list holds "Vault & Climb Anywhere" (244 units) and "Mod Panel 示例模组" with "已关闭" (209
 -- and 64); the settings, "Air jump: keyboard and mouse" (305) beside the arrows and "Middle mouse button" (216). Widths
 -- measured on a capture of 7 November 2026: the game's text is Segoe UI's at 22.45 points or less for a font size of
@@ -65,10 +66,13 @@ M.HINTS_HEIGHT, M.HINT_GAP = 44, "   "
 M.HINTS_PLACE = { Left = 0, Top = -M.HINTS_HEIGHT, Right = 0, Bottom = M.HINTS_HEIGHT }
 M.ABOVE_HINTS = { Left = 0, Top = 0, Right = 0, Bottom = M.HINTS_HEIGHT + 8 }
 
--- The places of the panel's pieces at a size (Text size, scale in %, D199), the descriptions shown or not: every
--- length of the places above times scale / 100, measured from the right edge as they are; TOP and BOTTOM stay. The
--- tables above, which build the frame, are places(..., 100). Asked only when the size or the descriptions change.
-function M.places(shown, scale)
+-- The places of the panel's pieces at a size (Text size, scale in %, D199), the descriptions shown or not, on the
+-- left or the right (D203): every length of the places above times scale / 100, measured from the right edge as
+-- they are; TOP and BOTTOM stay. On the left, every column is the right's moved left by the room the right leaves
+-- free (its strip), so that the panel keeps its order and its gaps against the left edge (D205), and strip is
+-- where the backdrop's full part ends. The tables above, which build the frame, are places(..., 100, false).
+-- Asked only when the size, the side or the descriptions change.
+function M.places(shown, scale, left)
 	local f = scale / 100
 	local right = 1 - M.SIDE * f
 	local descriptions = { right - DESCRIPTIONS_WIDTH * f, right }
@@ -76,8 +80,13 @@ function M.places(shown, scale)
 	local settings = { settings_end - SETTINGS_WIDTH * f, settings_end }
 	local list = { settings[1] - M.GAP * f - LIST_WIDTH * f, settings[1] - M.GAP * f }
 	local hints, above = M.HINTS_PLACE, M.ABOVE_HINTS
+	local strip = list[1] - M.SIDE * f
+	if left then
+		local function moved(x) return { x[1] - strip, x[2] - strip } end
+		list, settings, descriptions, strip = moved(list), moved(settings), moved(descriptions), 1 - strip
+	end
 	return {
-		list = list, settings = settings, descriptions = descriptions, strip = list[1] - M.SIDE * f,
+		list = list, settings = settings, descriptions = descriptions, strip = strip, left = left == true,
 		head = M.TOP + M.HEADER * f,
 		hints = { Left = hints.Left * f, Top = hints.Top * f, Right = hints.Right * f, Bottom = hints.Bottom * f },
 		above_hints = { Left = above.Left * f, Top = above.Top * f, Right = above.Right * f, Bottom = above.Bottom * f },

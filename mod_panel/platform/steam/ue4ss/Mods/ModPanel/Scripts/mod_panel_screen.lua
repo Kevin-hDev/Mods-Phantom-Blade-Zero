@@ -135,7 +135,8 @@ function M.new(d)
 	-- state: { mod, the chosen mod's name; row, the chosen row's place among rows_of (nil: none); head, the chosen
 	-- item's place in the head (nil: a row is chosen); hover, the place of the list's entry under the pointer (nil:
 	-- none); on_restore, the pointer on Restore defaults; lit, "hide" or "show" under the pointer; opacity, the
-	-- backdrop's %; color, its Background color (D177); icons, ButtonIcons in use; descriptions, whether they show;
+	-- backdrop's %; color, its Background color (D177); scale, the panel's size in % (D199); left, the panel against
+	-- the left edge (D203); icons, ButtonIcons in use; descriptions, whether they show;
 	-- now, the clock; back, whether Escape and Circle come back to the list; pin, the chosen band the right stick's
 	-- scroll pins to an edge (mod_panel_scrolls.lua, D192), nil for none: its column's chosen item is then not lit }.
 	function S.paint(state)
@@ -190,7 +191,7 @@ function M.new(d)
 		local keys, pad, words, named = Hints.lines(S.lang, label, state.back, typing)
 		View.hints(keys, pad, words, named, Hints.device())
 		View.backdrop(state.opacity, state.color)
-		ViewHead.columns(state.descriptions, say("hide"), say("show"), state.lit, state.scale)
+		ViewHead.columns(state.descriptions, say("hide"), say("show"), state.lit, state.scale, state.left)
 	end
 
 	return S
