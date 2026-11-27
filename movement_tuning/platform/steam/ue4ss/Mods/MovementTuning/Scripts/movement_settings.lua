@@ -7,6 +7,7 @@ local Moves = require("movement_moves")
 local Curve = require("movement_curve")
 local V = require("movement_values")
 local Sprint = require("movement_sprint_settings")
+local Attacks = require("movement_attack_settings")
 
 local M = {}
 
@@ -17,7 +18,7 @@ M.MIN, M.MAX, M.STEP = 0.5, 3.0, 0.05
 M.JUMP_MIN = Moves.JUMP_MIN
 M.GLOBAL = "Global"               -- a move that follows the Global speed (key AllMoves: its first name, kept for older files)
 -- The defaults, for a new settings file and a key missing from one; Jump recovery's is in movement_moves.lua.
-M.DEFAULTS = { enabled = true, all = 1.3, attacks = 1.0, jump_height = 1.5 }
+M.DEFAULTS = { enabled = true, all = 1.3, attacks = Attacks.DEFAULT, jump_height = 1.5 }
 
 -- The sticks: a preset to switch on or a curve of one's own, and the dead zones of both sticks. Left stick Game
 -- changes nothing; Smooth is the preset (movement_curve.lua); Custom follows the rows below it. Percents, whole
@@ -127,7 +128,7 @@ local function all_at_one(rates, list)
 	return true
 end
 
--- raw: the file's keys, lowercased. rates: the speed of each gait, move and of the attacks, by key. ground_neutral,
+-- raw: the file's keys, lowercased. rates: the speed of each gait, move and kind of attack, by key. ground_neutral,
 -- timeline_neutral: walking, running and sprinting, or the moves and attacks, are all at the game's speed, so that part
 -- of the mod has nothing to do.
 function M.resolve(raw, warn)
@@ -141,11 +142,11 @@ function M.resolve(raw, warn)
 		s.own[move.key] = move_speed(raw, move, warn)
 		s.rates[move.key] = math.max(move.min or M.MIN, math.min(s.own[move.key] or s.all, move.max or M.MAX))
 	end
-	s.rates[Moves.ATTACKS] = number(raw, "attacks", "Attacks", M.DEFAULTS.attacks, warn)
+	Attacks.resolve(raw, warn, s, { min = M.MIN, max = M.MAX, step = M.STEP })
 	-- Not a speed: it does not follow Global.
 	s.jump_height = number(raw, "jumpheight", "JumpHeight", M.DEFAULTS.jump_height, warn, M.JUMP_MIN)
 	s.ground_neutral = all_at_one(s.rates, Moves.GAITS)
-	s.timeline_neutral = all_at_one(s.rates, Moves.MOVES) and s.rates[Moves.ATTACKS] == 1
+	s.timeline_neutral = all_at_one(s.rates, Moves.MOVES) and s.attacks_neutral
 	s.jump_neutral = s.jump_height == 1
 	s.stick = sticks(raw, warn)
 	Sprint.resolve(raw, warn, s)
@@ -183,7 +184,7 @@ function M.describe(s)
 	end
 	return string.format("mod %s, global x%s: %s; attacks x%s; jump height x%s; %s; %s; realism %s; enemy attacks "
 		.. "x%s, enemy movement x%s; dodge invulnerability %s s", s.enabled and "on" or "off", V.show(s.all),
-		table.concat(parts, ", "), V.show(s.rates[Moves.ATTACKS]), V.show(s.jump_height), describe_sticks(s),
+		table.concat(parts, ", "), Attacks.describe(s), V.show(s.jump_height), describe_sticks(s),
 		Sprint.describe(s), s.realism, V.show(s.enemy.attack), V.show(s.enemy.move), V.show(s.iframes_time))
 end
 
@@ -197,8 +198,9 @@ local function entries()
 	for _, move in ipairs(Moves.SPEEDS) do
 		if not move.in_jump then list[#list + 1] = { move.setting, move_default(move) } end
 	end
-	list[#list + 1] = { "Attacks", M.DEFAULTS.attacks }
+	list[#list + 1] = { Attacks.KEY, M.DEFAULTS.attacks }
 	list[#list + 1] = { M.DODGE_IFRAMES.key, V.show(M.DODGE_IFRAMES.default) }
+	Attacks.entries(list)
 	list[#list + 1] = { "JumpHeight", M.DEFAULTS.jump_height }
 	for _, move in ipairs(Moves.SPEEDS) do
 		if move.in_jump then list[#list + 1] = { move.setting, move_default(move) } end

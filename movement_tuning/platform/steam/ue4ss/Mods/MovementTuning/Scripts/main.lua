@@ -31,7 +31,7 @@ local Enemies = require("movement_enemies")
 local Iframes = require("movement_iframes")
 local Status = require("movement_status")
 
-local VERSION = "1.0.8"
+local VERSION = "1.0.9"
 local CONTROLLER_TICK = "/Game/PBZContent/Blueprint/Character/Player/BP_PlayerController.BP_PlayerController_C:ReceiveTick"
 local CLIENT_RESTART = "/Script/Engine.PlayerController:ClientRestart"
 local MAX_ERROR_LINES = 5         -- a repeated error is written a few times, then only counted

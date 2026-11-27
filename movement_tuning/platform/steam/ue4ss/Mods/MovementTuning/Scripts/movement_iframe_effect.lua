@@ -136,9 +136,9 @@ function M.hold(asc, until_t, log)
 			return true
 		end
 		-- Another pawn's is taken back first. While the game refuses, no second effect is given: only one handle can
-		-- be followed.
+		-- be followed. Nor once that removal has just switched the mod's part off.
 		remove(log)
-		if E.handle ~= nil then return false end
+		if E.handle ~= nil or E.off then return false end
 	end
 	local class, why = effect_class()
 	if class == nil then

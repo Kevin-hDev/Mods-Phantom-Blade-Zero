@@ -62,15 +62,32 @@ end
 -- straight from GameplayAbility, GA_Hun_SnakeDual_A_Deflect_C is a light attack that parries, and a special weapon's
 -- GuardPoint is a parry's timing window.
 local PARRIES = { "PerfectDodge", "Deflect", "GuardPoint" }
--- Attacks: light, heavy and air attacks, combat arts, switch attacks, the special weapons' abilities and the borrowed
--- weapons' finishers.
-local ATTACK_FAMILIES = { "BP_LightAttack_Base_C", "BP_HeavyAttack_Base_C", "BP_LightAttack_Air_Base_C",
-	"BP_HeavyAttack_Air_Base_C", "BP_LightAttack_AirLand_Base_C", "BP_CombatArt_Base_C", "BP_SwitchAttack_Base_C",
-	"BP_SwitchAttack_SimpleAir_Base_C", "BP_ShachiAbility_Base_C", "BP_TempWeaponUltimate_Base_C" }
--- And, by name, the player's other abilities but those that are not attacks: weapon buffs, drinking, the QTE
--- BDEx_ZuoShang, and executions given and taken. Ex_, Ed_, GEx and GEd count when the families cannot be read: by name
--- alone, 133 executions of the type map would follow Attacks, 4 with them, and no attack is lost.
-local ATTACK_PREFIXES = { "GA_Hun_", "BP_SwitchAttack_", "GA_BrutalAxe_" }
+-- The attacks, by the kinds the game's own families make (Kevin, 27 November 2026, from a player's wish for the
+-- Phantom Edges apart): each kind follows the Attacks row or has a speed of its own (movement_attack_settings.lua).
+-- Light and heavy attacks are the ground's and the air's together (Kevin, the same day). The settings are named
+-- after the game's controls menu: a Power Surge is its BP_CombatArt (one charge each, as its tutorial says of a Power
+-- Surge), the Phantom Edges are its "Shachi" abilities (played by its ShaChiAttack input); read in the game's
+-- files, not seen in game. prefixes: abilities of the kind outside its families, by their name. A weapon's default
+-- switch attacks come from BP_SwitchAttack_Default_C, which is not a BP_SwitchAttack_Base_C.
+M.ATTACK_KINDS = {
+	{ key = "light_attacks", setting = "LightAttacks",
+		families = { "BP_LightAttack_Base_C", "BP_LightAttack_Air_Base_C", "BP_LightAttack_AirLand_Base_C" } },
+	{ key = "heavy_attacks", setting = "HeavyAttacks",
+		families = { "BP_HeavyAttack_Base_C", "BP_HeavyAttack_Air_Base_C" } },
+	{ key = "power_surges", setting = "PowerSurges", families = { "BP_CombatArt_Base_C" } },
+	{ key = "switch_attacks", setting = "SwitchAttacks",
+		families = { "BP_SwitchAttack_Base_C", "BP_SwitchAttack_SimpleAir_Base_C", "BP_SwitchAttack_Default_C" },
+		prefixes = { "BP_SwitchAttack_" } },
+	{ key = "phantom_edges", setting = "PhantomEdges", families = { "BP_ShachiAbility_Base_C" },
+		prefixes = { "GA_BrutalAxe_" } },
+}
+-- The attacks of no kind follow the Attacks row itself: the borrowed weapons' finishers and, by name, the player's
+-- other abilities but those that are not attacks: weapon buffs, drinking, the QTE BDEx_ZuoShang, and executions given
+-- and taken. Ex_, Ed_, GEx and GEd count when the families cannot be read: by name alone, 133 executions of the type
+-- map would follow Attacks, 4 with them, and no attack is lost; an attack then follows the Attacks row, but those a
+-- kind's prefix tells (BP_SwitchAttack_, GA_BrutalAxe_), which keep their kind.
+local OTHER_ATTACK_FAMILIES = { "BP_TempWeaponUltimate_Base_C" }
+local ATTACK_PREFIXES = { "GA_Hun_" }
 local NOT_ATTACKS = { "Execution", "Buff", "BDEx", "Drink", "_BEd_", "Ex_", "Ed_", "GEx", "GEd" }
 
 M.ATTACKS = "attacks"
@@ -81,9 +98,10 @@ local function set_of(list)
 	return set
 end
 
-local GAME_PACE_SET, ATTACK_SET = set_of(GAME_PACE), set_of(ATTACK_FAMILIES)
-local MOVE_SETS = {}
+local GAME_PACE_SET, OTHER_ATTACK_SET = set_of(GAME_PACE), set_of(OTHER_ATTACK_FAMILIES)
+local MOVE_SETS, KIND_SETS = {}, {}
 for i, move in ipairs(M.MOVES) do MOVE_SETS[i] = set_of(move.families) end
+for i, kind in ipairs(M.ATTACK_KINDS) do KIND_SETS[i] = set_of(kind.families) end
 
 local function in_family(names, set)
 	for _, name in ipairs(names) do
@@ -100,7 +118,7 @@ local function has_any(name, patterns)
 end
 
 local function starts_with_any(name, prefixes)
-	for _, p in ipairs(prefixes) do
+	for _, p in ipairs(prefixes or {}) do
 		if name:sub(1, #p) == p then return true end
 	end
 	return false
@@ -117,8 +135,15 @@ function M.category(names)
 		if in_family(names, MOVE_SETS[i]) or has_any(name, move.patterns) then return move.key end
 	end
 	if has_any(name, PARRIES) then return nil end
-	if in_family(names, ATTACK_SET) then return M.ATTACKS end
-	if starts_with_any(name, ATTACK_PREFIXES) and not has_any(name, NOT_ATTACKS) then return M.ATTACKS end
+	for i, kind in ipairs(M.ATTACK_KINDS) do
+		if in_family(names, KIND_SETS[i]) then return kind.key end
+	end
+	if in_family(names, OTHER_ATTACK_SET) then return M.ATTACKS end
+	if has_any(name, NOT_ATTACKS) then return nil end
+	for _, kind in ipairs(M.ATTACK_KINDS) do
+		if starts_with_any(name, kind.prefixes) then return kind.key end
+	end
+	if starts_with_any(name, ATTACK_PREFIXES) then return M.ATTACKS end
 	return nil
 end
 
