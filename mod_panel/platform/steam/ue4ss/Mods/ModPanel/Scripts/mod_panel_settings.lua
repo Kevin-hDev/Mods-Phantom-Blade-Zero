@@ -25,6 +25,9 @@ M.COMBO_FIRST, M.COMBO_SECOND = "PadComboFirst", "PadComboSecond"
 M.LANGUAGE, M.GAME = "Language", "Game"
 -- The backdrop's colour, one of a list of dark ones (D177, mod_panel_layout.lua).
 M.COLOR = "PanelColor"
+-- The panel's size, in %, on the steps of its row (D199); UNSCALED, the size of every version before 1.0.6, when the
+-- descriptor has no such row to give its range.
+M.SCALE, M.UNSCALED = "PanelScale", 100
 -- Rows of Mod Panel that its own page leaves out: Enabled only in Mods Menu, which can turn it back on (D22); the
 -- freeze and the background, at the head of the list (D28).
 M.HIDDEN = { Enabled = true, [M.FREEZE] = true, [M.OPACITY] = true }
@@ -109,7 +112,8 @@ function M.ensure(path, rows, note)
 end
 
 -- The settings in use, from Mod Panel's entry in the catalog (nil when it is not shown), each value checked against
--- its row: { enabled, panel_key, pad_button, icons, opacity, color, freeze, navigation, classic, combo, language }.
+-- its row: { enabled, panel_key, pad_button, icons, opacity, color, scale, freeze, navigation, classic, combo,
+-- language }.
 -- The panel key can be any key Mod Panel can name, as a wait writes it (D69, mod_panel_capture.lua). combo: { first,
 -- second }, two buttons of their lists, neither None and not the same, else nil: no combination.
 function M.from(entry, rows)
@@ -144,6 +148,18 @@ function M.from(entry, rows)
 		combo = a and { a, b } or nil
 	end
 	local navigation = value(M.NAVIGATION, listed)
+	-- The size: a number of the file (its row's default otherwise), within the row's range, on its nearest step from
+	-- min, as an integer: Mods Menu may write 95.0, and a hand 112.
+	local function scale()
+		local r = by_key[M.SCALE]
+		if r == nil or type(r.min) ~= "number" or type(r.max) ~= "number" or type(r.step) ~= "number"
+			or r.step <= 0 then return M.UNSCALED end
+		local v = value(M.SCALE, function(x) return type(x) == "number" and x == x end)
+		if type(v) ~= "number" then return M.UNSCALED end
+		v = math.min(r.max, math.max(r.min, v))
+		v = math.min(r.max, r.min + r.step * math.floor((v - r.min) / r.step + 0.5))
+		return math.tointeger(v) or M.UNSCALED
+	end
 	return {
 		enabled = value("Enabled", boolean),
 		panel_key = value(M.PANEL_KEY, key),
@@ -156,14 +172,15 @@ function M.from(entry, rows)
 		combo = combo,
 		language = value(M.LANGUAGE, listed),
 		color = value(M.COLOR, listed),
+		scale = scale(),
 	}
 end
 
 -- For the log.
 function M.describe(s)
-	return string.format("%s, panel key %s, background %s %% %s, button %s, combination %s, icons %s, freeze %s, "
-		.. "navigation %s, language %s", s.enabled and "on" or "off", tostring(s.panel_key),
-		s.opacity and Json.number_text(s.opacity) or "?", tostring(s.color), tostring(s.pad_button),
+	return string.format("%s, panel key %s, background %s %% %s, size %d %%, button %s, combination %s, icons %s, "
+		.. "freeze %s, navigation %s, language %s", s.enabled and "on" or "off", tostring(s.panel_key),
+		s.opacity and Json.number_text(s.opacity) or "?", tostring(s.color), s.scale, tostring(s.pad_button),
 		s.combo and s.combo[1] .. " + " .. s.combo[2] or "none", tostring(s.icons), s.freeze and "on" or "off",
 		tostring(s.navigation), tostring(s.language))
 end

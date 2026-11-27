@@ -20,6 +20,7 @@ local Switches = require("mod_panel_switches")
 local Search = require("mod_panel_search")
 local Typing = require("mod_panel_typing")
 local Scrolls = require("mod_panel_scrolls")
+local Size = require("mod_panel_size")
 
 local M = {}
 
@@ -47,6 +48,7 @@ function M.new(d)
 		edits = d.edits, catalog = d.catalog, head = p.head, state = d.state, all_rows_of = p.screen.all_rows_of,
 		listing = p.listing, favorites = p.favorites, switches = p.switches, typing = p.typing, classic = classic })
 	p.scrolls = Scrolls.new({ nav = p.nav, listing = p.listing, on = p.controls.on, waiting = p.capture.waiting })
+	p.size = Size.new(d, p.nav)
 	return p
 end
 

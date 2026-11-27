@@ -33,7 +33,7 @@
     "zh-Hans": "在游戏中统一调整所有 UE4SS 模组设置的面板，读取的文件与模组菜单相同。按面板按键（默认 F1）或控制器的创建键打开。",
     "zh-Hant": "在遊戲中統一調整所有 UE4SS 模組設定的面板，讀取的檔案與模組選單相同。按下面板按鍵（預設為 F1）或控制器的建立按鈕即可開啟。"
   },
-  "version": "1.0.5",
+  "version": "1.0.6",
   "settings": [
     {
       "key": "Enabled",
@@ -1413,6 +1413,48 @@
           }
         }
       ]
+    },
+    {
+      "key": "PanelScale",
+      "type": "number",
+      "label": {
+        "en": "Text size",
+        "de": "Textgröße",
+        "es-419": "Tamaño del texto",
+        "es-ES": "Tamaño del texto",
+        "fr": "Taille du texte",
+        "it": "Dimensione del testo",
+        "ja": "文字サイズ",
+        "ko": "글자 크기",
+        "pt-BR": "Tamanho do texto",
+        "pt-PT": "Tamanho do texto",
+        "ru": "Размер текста",
+        "th": "ขนาดตัวอักษร",
+        "vi": "Cỡ Chữ",
+        "zh-Hans": "文字大小",
+        "zh-Hant": "文字大小"
+      },
+      "help": {
+        "en": "The size of the panel's text, in %: the whole panel grows or shrinks with it, and shows fewer rows at a time when larger.",
+        "de": "Die Größe des Panel-Texts, in %: Das ganze Panel wird mit ihm größer oder kleiner und zeigt, wenn es größer ist, weniger Zeilen auf einmal.",
+        "es-419": "El tamaño del texto del panel, en %: todo el panel crece o se achica con él y, más grande, muestra menos filas a la vez.",
+        "es-ES": "El tamaño del texto del panel, en %: todo el panel crece o se reduce con él y, más grande, muestra menos filas a la vez.",
+        "fr": "Taille du texte du panneau, en % : tout le panneau grandit ou rétrécit avec lui, et montre moins de lignes à la fois quand il est plus grand.",
+        "it": "La dimensione del testo del pannello, in %: tutto il pannello si ingrandisce o si rimpicciolisce con esso e, più grande, mostra meno righe alla volta.",
+        "ja": "パネルの文字の大きさ（%）です。パネル全体も一緒に拡大・縮小し、大きくすると一度に表示される行が少なくなります。",
+        "ko": "패널 글자의 크기(%)입니다. 패널 전체가 함께 커지거나 작아지며, 크게 하면 한 번에 보이는 줄이 줄어듭니다.",
+        "pt-BR": "O tamanho do texto do painel, em %: o painel inteiro aumenta ou diminui junto e, maior, mostra menos linhas de cada vez.",
+        "pt-PT": "O tamanho do texto do painel, em %: todo o painel aumenta ou diminui com ele e, maior, mostra menos linhas de cada vez.",
+        "ru": "Размер текста панели, в %: вся панель увеличивается или уменьшается вместе с ним, а при большем размере показывает меньше строк за раз.",
+        "th": "ขนาดตัวอักษรของแผง เป็น %: ทั้งแผงจะขยายหรือย่อตาม และเมื่อใหญ่ขึ้นจะแสดงแถวได้น้อยลงในครั้งเดียว",
+        "vi": "Cỡ chữ của bảng, tính bằng %: cả bảng phóng to hoặc thu nhỏ theo, và khi lớn hơn sẽ hiện ít dòng hơn mỗi lần.",
+        "zh-Hans": "面板文字的大小（%）：整个面板随之放大或缩小，放大后一次显示的行数更少。",
+        "zh-Hant": "面板文字的大小（%）：整個面板隨之放大或縮小，放大後一次顯示的行數更少。"
+      },
+      "min": 80,
+      "max": 115,
+      "step": 5,
+      "default": 100
     },
     {
       "key": "PanelOpacity",

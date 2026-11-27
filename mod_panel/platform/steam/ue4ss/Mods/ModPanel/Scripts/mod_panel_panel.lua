@@ -66,7 +66,7 @@ function M.new(d)
 		look.mod, look.row, look.head, look.now, look.back = nav.mod, nav.focus(), nav.head, os.clock(), nav.backs()
 		look.hover, look.on_restore, look.lit = R and R.band, R and R.on_restore, R and R.lit
 		look.opacity, look.icons = head.opacity(d.settings().opacity), d.settings().icons
-		look.color = d.settings().color
+		look.color, look.scale = d.settings().color, parts.size.take(R)
 		look.descriptions, look.pin = d.state.get("descriptions"), scrolls.pin
 		screen.paint(look)
 	end

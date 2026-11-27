@@ -3,7 +3,8 @@
 -- a box that scrolls. The chosen mod's settings: its title, a line under it for its state ("Settings not saved"), Show
 -- at its right end, a box that scrolls for the rows, Restore defaults and Close below. The help under these two columns
 -- (D189). The descriptions: Hide, then a text that wraps by itself. The places of the columns and of the backdrop's
--- bands are kept, to slide them when the descriptions hide (mod_panel_columns.lua, D90). Never destroyed by the mod:
+-- bands are kept, to slide them when the descriptions hide (mod_panel_columns.lua, D90); each column's piece stands
+-- in a scale box, for the panel's size (mod_panel_scale.lua, D200). Never destroyed by the mod:
 -- only hidden or shown. On the screen,
 -- even hidden, the engine keeps it; taken off the screen by the game (a load), it may be freed at any time, so it is
 -- forgotten, never touched again, and built anew. Built in slices (D38): its root goes on the screen at once, hidden,
@@ -20,6 +21,7 @@ local FrameHints = require("mod_panel_frame_hints")
 local FrameHead = require("mod_panel_frame_head")
 local FrameSearch = require("mod_panel_frame_search")
 local Columns = require("mod_panel_columns")
+local Scale = require("mod_panel_scale")
 
 local M = {}
 
@@ -49,10 +51,8 @@ local function steps_of(F)
 	-- right of the title, the title then on a line of its own, as wide as its text (the list's search, D186).
 	local function head(x, title, sub, place, beside)
 		local box, line
-		add(function()
-			box = F.B.new("VerticalBox")
-			F.slots[place] = F.B.place(F.canvas, box, x[1], L.TOP, x[2], L.TOP + L.HEADER)
-		end)
+		Scale.place(F, add, place, function() box = F.B.new("VerticalBox"); return box end, x[1], L.TOP, x[2],
+			L.TOP + L.HEADER)
 		if beside then
 			add(function() line = F.B.new("HorizontalBox"); box:AddChildToVerticalBox(line):SetPadding(L.TITLE_PADDING) end)
 		end
@@ -69,10 +69,8 @@ local function steps_of(F)
 	end
 	-- A column's body, from under the heads to BOTTOM, so the three start at the same height whatever their texts.
 	local function body(x, name)
-		add(function()
-			F[name] = F.B.new("VerticalBox")
-			F.slots[name] = F.B.place(F.canvas, F[name], x[1], L.TOP + L.HEADER, x[2], L.BOTTOM)
-		end)
+		Scale.place(F, add, name, function() F[name] = F.B.new("VerticalBox"); return F[name] end, x[1],
+			L.TOP + L.HEADER, x[2], L.BOTTOM)
 	end
 	-- The game's line, then a box that scrolls with the room left.
 	local function scroll(into, name)

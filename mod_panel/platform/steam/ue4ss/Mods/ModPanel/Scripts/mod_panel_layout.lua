@@ -64,6 +64,25 @@ M.FOOTER_GAP = "   "              -- between Close and its keys
 M.HINTS_HEIGHT, M.HINT_GAP = 44, "   "
 M.HINTS_PLACE = { Left = 0, Top = -M.HINTS_HEIGHT, Right = 0, Bottom = M.HINTS_HEIGHT }
 M.ABOVE_HINTS = { Left = 0, Top = 0, Right = 0, Bottom = M.HINTS_HEIGHT + 8 }
+
+-- The places of the panel's pieces at a size (Text size, scale in %, D199), the descriptions shown or not: every
+-- length of the places above times scale / 100, measured from the right edge as they are; TOP and BOTTOM stay. The
+-- tables above, which build the frame, are places(..., 100). Asked only when the size or the descriptions change.
+function M.places(shown, scale)
+	local f = scale / 100
+	local right = 1 - M.SIDE * f
+	local descriptions = { right - DESCRIPTIONS_WIDTH * f, right }
+	local settings_end = shown and descriptions[1] - M.GAP * f or right
+	local settings = { settings_end - SETTINGS_WIDTH * f, settings_end }
+	local list = { settings[1] - M.GAP * f - LIST_WIDTH * f, settings[1] - M.GAP * f }
+	local hints, above = M.HINTS_PLACE, M.ABOVE_HINTS
+	return {
+		list = list, settings = settings, descriptions = descriptions, strip = list[1] - M.SIDE * f,
+		head = M.TOP + M.HEADER * f,
+		hints = { Left = hints.Left * f, Top = hints.Top * f, Right = hints.Right * f, Bottom = hints.Bottom * f },
+		above_hints = { Left = above.Left * f, Top = above.Top * f, Right = above.Right * f, Bottom = above.Bottom * f },
+	}
+end
 -- Between a command's keys and its word: a space no line breaks at (U+00A0), so a key never ends a line apart from
 -- its word, as "X" did before "설명" in Korean (trial of 0.6.0).
 M.HINT_JOIN = "\194\160"

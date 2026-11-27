@@ -190,7 +190,7 @@ function M.new(d)
 		local keys, pad, words, named = Hints.lines(S.lang, label, state.back, typing)
 		View.hints(keys, pad, words, named, Hints.device())
 		View.backdrop(state.opacity, state.color)
-		ViewHead.columns(state.descriptions, say("hide"), say("show"), state.lit)
+		ViewHead.columns(state.descriptions, say("hide"), say("show"), state.lit, state.scale)
 	end
 
 	return S

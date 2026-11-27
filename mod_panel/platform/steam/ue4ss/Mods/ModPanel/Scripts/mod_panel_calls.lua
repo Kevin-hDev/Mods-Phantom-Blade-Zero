@@ -65,6 +65,8 @@ local REQUIRED = {
 	{ UMG .. "Widget", "IsInViewport", {} },
 	{ UMG .. "Widget", "SetVisibility", { "enum" } },
 	{ UMG .. "Widget", "IsHovered", {} },
+	-- A bar still held by the mouse (D202): Widget.h line 639 in Unreal 5.7.
+	{ UMG .. "Widget", "HasMouseCapture", {} },
 	{ UMG .. "Widget", "SetIsEnabled", { BOOL } },
 	{ UMG .. "Widget", "SetRenderScale", { "StructProperty<Vector2D>" } },
 	{ UMG .. "Widget", "SetRenderOpacity", { "number" } },
@@ -98,6 +100,12 @@ local REQUIRED = {
 	{ UMG .. "Slider", "GetValue", {} },
 	{ UMG .. "SizeBox", "SetWidthOverride", { "number" } },
 	{ UMG .. "SizeBox", "SetHeightOverride", { "number" } },
+	-- The panel's size (D200): ScaleBox.h lines 49, 54 and 59, ScaleBoxSlot.h lines 47 and 53 in Unreal 5.7.
+	{ UMG .. "ScaleBox", "SetStretch", { "enum" } },
+	{ UMG .. "ScaleBox", "SetStretchDirection", { "enum" } },
+	{ UMG .. "ScaleBox", "SetUserSpecifiedScale", { "number" } },
+	{ UMG .. "ScaleBoxSlot", "SetHorizontalAlignment", { "enum" } },
+	{ UMG .. "ScaleBoxSlot", "SetVerticalAlignment", { "enum" } },
 	{ UMG .. "ScrollBox", "SetScrollOffset", { "number" } },
 	{ UMG .. "ScrollBox", "GetScrollOffset", {} },
 	{ UMG .. "ScrollBox", "GetViewFraction", {} },

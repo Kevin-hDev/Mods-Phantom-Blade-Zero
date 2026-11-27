@@ -9,20 +9,22 @@
 
 local L = require("mod_panel_layout")
 local Hints = require("mod_panel_hints")
+local Scale = require("mod_panel_scale")
 
 local M = {}
 
 -- Adds the steps that make the help of frame F, each making one object, by add(step); after the list's and the
--- settings' bodies. Its slot is F.slots.hints, which mod_panel_columns.lua moves with them.
+-- settings' bodies. Its slot is F.slots.hints, its scale box's (mod_panel_scale.lua), which mod_panel_columns.lua moves
+-- with them; the offsets set here are 100 %'s, which it replaces by those of the panel's size at the first paint.
 function M.add(F, add)
-	add(function()
+	Scale.place(F, add, "hints", function()
 		F.hints = F.B.new("VerticalBox")
 		F.hints:SetVisibility(L.HIT_TEST_INVISIBLE)
-		F.slots.hints = F.B.place(F.canvas, F.hints, L.LIST[1], L.BOTTOM, L.SETTINGS[2], L.BOTTOM)
 		F.slots.hints:SetOffsets(L.HINTS_PLACE)
 		F.slots.list_body:SetOffsets(L.ABOVE_HINTS)
 		F.slots.settings_body:SetOffsets(L.ABOVE_HINTS)
-	end)
+		return F.hints
+	end, L.LIST[1], L.BOTTOM, L.SETTINGS[2], L.BOTTOM)
 	for _, name in ipairs({ "hint_keys", "hint_pad" }) do
 		add(function()
 			F[name] = F.B.text("font_text", L.SMALL_SIZE, L.SOFT)
