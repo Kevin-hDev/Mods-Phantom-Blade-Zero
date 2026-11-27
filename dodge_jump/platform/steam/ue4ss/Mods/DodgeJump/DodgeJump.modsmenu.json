@@ -7,7 +7,7 @@
     "en": "Double and triple jumps in the air, with the game's own dodge animations. A jump pressed just before or just after landing is no longer lost: you jump again as soon as the game allows it.",
     "zh-Hans": "在空中进行二段跳和三段跳，使用游戏自带的闪避动作。落地前一瞬或刚落地时按下的跳跃键不会再被吞掉：游戏一允许，角色就会立即起跳。"
   },
-  "version": "1.0.8",
+  "version": "1.0.9",
   "settings": [
     {
       "key": "Enabled",
@@ -402,6 +402,63 @@
             "en": "1.00 s",
             "zh-Hans": "1.00 秒"
           }
+        }
+      ]
+    },
+    {
+      "key": "AirJumpKeepMomentum",
+      "type": "toggle",
+      "label": {
+        "en": "Keep momentum",
+        "zh-Hans": "保持惯性"
+      },
+      "help": {
+        "en": "On: a double or triple jump keeps the speed you had before it, instead of slowing down to the dodge's own speed. Off: air jumps move at the dodge's own speed, as before.",
+        "zh-Hans": "开启：二段跳或三段跳会保持起跳前的速度，而不会减慢到闪避动作本身的速度。关闭：空中跳跃按闪避动作本身的速度移动，和以前一样。"
+      },
+      "default": true
+    },
+    {
+      "key": "AirJumpMomentumAmount",
+      "type": "choice",
+      "slider": true,
+      "label": {
+        "en": "Momentum kept",
+        "zh-Hans": "保持的惯性"
+      },
+      "help": {
+        "en": "How much of your speed a double or triple jump keeps when Keep momentum is on. 1.0 keeps all of it; 0.5 keeps half. Lower it if air jumps go too far when your movement speed is raised.",
+        "zh-Hans": "开启“保持惯性”时，二段跳或三段跳保留多少速度。1.0 为全部保留，0.5 为保留一半。如果提高移动速度后空中跳跃飞得太远，可以调低。"
+      },
+      "default": "1.0",
+      "options": [
+        {
+          "value": "0.4",
+          "label": "0.4"
+        },
+        {
+          "value": "0.5",
+          "label": "0.5"
+        },
+        {
+          "value": "0.6",
+          "label": "0.6"
+        },
+        {
+          "value": "0.7",
+          "label": "0.7"
+        },
+        {
+          "value": "0.8",
+          "label": "0.8"
+        },
+        {
+          "value": "0.9",
+          "label": "0.9"
+        },
+        {
+          "value": "1.0",
+          "label": "1.0"
         }
       ]
     },

@@ -26,7 +26,12 @@ M.MAX_VOLUME = 100
 -- ground dodges give (measured in game the same day). The menu offers steps of 0.05; a hand edit is kept to the
 -- hundredth.
 M.MIN_INVULNERABLE, M.MAX_INVULNERABLE = 0.15, 1
-M.DEFAULTS = { enabled = true, chains = 1, speed = 1, volume = 100, invulnerable = true, invulnerable_time = 0.25 }
+-- Momentum: each air jump keeps the speed the character had before it, on by default (proposed to Kevin and taken,
+-- 26 November 2026; how: dodge_jump_momentum.lua), and how much of that speed, 0.4 to 1 by tenths (Kevin,
+-- 27 November 2026: for the player who finds the air jumps too long once movement is 1.5 to 3 times faster).
+M.MIN_MOMENTUM, M.MAX_MOMENTUM = 0.4, 1
+M.DEFAULTS = { enabled = true, chains = 1, speed = 1, volume = 100, invulnerable = true, invulnerable_time = 0.25,
+	momentum = true, momentum_amount = 1 }
 
 -- A hand edit may write a switch as text, or as the number 0 or 1.
 local BOOLEANS = { ["true"] = true, yes = true, on = true, ["1"] = true,
@@ -97,27 +102,33 @@ end
 
 -- raw: the file's keys, lowercased. air_keys and jump_keys: the controller's button, then the keyboard's.
 -- invulnerable: the seconds of invulnerability an air jump gives, 0 for none. The mod's switch is read here and
--- nowhere else for it: with the mod off it is 0, whatever the file says.
+-- nowhere else for it and for momentum (the share of the speed before it an air jump keeps, 0 for none): with the
+-- mod off both are 0, whatever the file says.
 function M.resolve(raw, warn)
 	local enabled = switch(raw, "enabled", "Enabled", M.DEFAULTS.enabled, warn)
 	local invulnerable = switch(raw, "airjumpinvulnerable", "AirJumpInvulnerable", M.DEFAULTS.invulnerable, warn)
 	local seconds = number(raw, "AirJumpInvulnerableTime", M.MIN_INVULNERABLE, M.MAX_INVULNERABLE,
 		M.DEFAULTS.invulnerable_time, 100, "%.2f", warn)
+	local momentum = switch(raw, "airjumpkeepmomentum", "AirJumpKeepMomentum", M.DEFAULTS.momentum, warn)
+	local amount = number(raw, "AirJumpMomentumAmount", M.MIN_MOMENTUM, M.MAX_MOMENTUM, M.DEFAULTS.momentum_amount,
+		10, "%.1f", warn)
 	return {
 		enabled = enabled,
 		chains = chains(raw, warn),
 		speed = number(raw, "AirJumpSpeed", M.MIN_SPEED, M.MAX_SPEED, M.DEFAULTS.speed, 10, "%.1f", warn),
 		volume = number(raw, "AirJumpSoundVolume", 0, M.MAX_VOLUME, M.DEFAULTS.volume, 1, "%d", warn),
 		invulnerable = enabled and invulnerable and seconds or 0,
+		momentum = enabled and momentum and amount or 0,
 		air_keys = { button(raw, Buttons.AIR_PAD, warn), button(raw, Buttons.AIR_KEY, warn) },
 		jump_keys = { button(raw, Buttons.JUMP_PAD, warn), button(raw, Buttons.JUMP_KEY, warn) },
 	}
 end
 
 function M.describe(s)
-	return string.format("mod %s, chains %d, speed %g, sound %d%%, invulnerable %s, air jump %s, jump %s",
+	return string.format("mod %s, chains %d, speed %g, sound %d%%, invulnerable %s, momentum %s, air jump %s, jump %s",
 		s.enabled and "on" or "off", s.chains, s.speed, s.volume,
-		s.invulnerable > 0 and string.format("%.2f s", s.invulnerable) or "off",
+		s.invulnerable > 0 and string.format("%.2f s", s.invulnerable) or "off", 
+		s.momentum == 1 and "kept" or s.momentum > 0 and string.format("kept at %.1f", s.momentum) or "off",
 		table.concat(s.air_keys, " / "), table.concat(s.jump_keys, " / "))
 end
 
@@ -138,7 +149,9 @@ function M.default_text()
 		{ "AirJumpSpeed", string.format("%.1f", M.DEFAULTS.speed) },
 		{ "AirJumpSoundVolume", tostring(M.DEFAULTS.volume) },
 		{ "AirJumpInvulnerable", M.DEFAULTS.invulnerable },
-		{ "AirJumpInvulnerableTime", string.format("%.2f", M.DEFAULTS.invulnerable_time) } }
+		{ "AirJumpInvulnerableTime", string.format("%.2f", M.DEFAULTS.invulnerable_time) },
+		{ "AirJumpKeepMomentum", M.DEFAULTS.momentum },
+		{ "AirJumpMomentumAmount", string.format("%.1f", M.DEFAULTS.momentum_amount) } }
 	for _, row in ipairs(Buttons.ROWS) do entries[#entries + 1] = { row.name, row.default } end
 	return Json.encode(entries)
 end

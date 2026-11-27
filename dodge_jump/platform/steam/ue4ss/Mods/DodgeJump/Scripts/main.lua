@@ -1,7 +1,8 @@
 -- Dodge Jump for Phantom Blade Zero: double and triple jumps in the air, with the game's own dodge animations, and a
 -- jump pressed just before or just after a landing kept until the game takes it, each air jump with a sound of the
--- game's dodges and, for a time, their invulnerability. Settings (Enabled, Chains, the air jumps' speed, sound volume
--- and invulnerability, and the air jump's and the jump's buttons, controller and keyboard) in DodgeJump.config.json
+-- game's dodges and, for a time, their invulnerability, and keeping the speed before it. Settings (Enabled, Chains,
+-- the air jumps' speed, sound volume, invulnerability and kept momentum, and the air jump's and the jump's buttons,
+-- controller and keyboard) in DodgeJump.config.json
 -- in the mod's folder, changed in Mods Menu (Nexus 149) or by hand; read each time a save is loaded, and again
 -- within a second of a change saved in the menu.
 --
@@ -18,8 +19,9 @@ local Keys = require("dodge_jump_keys")
 local Objects = require("dodge_jump_objects")
 local Sound = require("dodge_jump_sound")
 local Guard = require("dodge_jump_guard")
+local Momentum = require("dodge_jump_momentum")
 
-local VERSION = "1.0.8"
+local VERSION = "1.0.9"
 local CONTROLLER_TICK = "/Game/PBZContent/Blueprint/Character/Player/BP_PlayerController.BP_PlayerController_C:ReceiveTick"
 local CLIENT_RESTART = "/Script/Engine.PlayerController:ClientRestart"
 local FALLING = 3                 -- EMovementMode::MOVE_Falling: jumps and falls
@@ -92,6 +94,7 @@ local function land(pawn, now)
 	if S.in_air then
 		S.jumps = S.jumps + 1
 		if Air.landed(pawn, now, log) then S.stopped = S.stopped + 1 end
+		Momentum.landed(now, log)
 		Land.landed(now)
 	end
 	S.in_air = false
@@ -116,8 +119,10 @@ end
 
 local function on_tick(controller)
 	local now = os.clock()
-	-- Before anything can end the tick: an invulnerability whose time is up, or switched off, never stays.
+	-- Before anything can end the tick: an invulnerability whose time is up, or switched off, never stays, nor an
+	-- animation's movement stretched once the air jump's dodge is over.
 	Guard.frame(now, S.settings.invulnerable > 0, log)
+	Momentum.frame(S.settings.momentum > 0, log)
 	local pawn = nil
 	pcall(function() pawn = controller.Pawn end)
 	if not U.is_valid(pawn) then return end
@@ -130,6 +135,7 @@ local function on_tick(controller)
 		Objects.forget()
 		Sound.forget()
 		Guard.forget(log)
+		Momentum.forget(log)
 		Land.reset(true)
 		load_settings()
 	end
@@ -154,10 +160,11 @@ local function on_tick(controller)
 	local jump_keys = s.jump_keys
 	if mode ~= FALLING then
 		land(pawn, now)
+		if s.momentum > 0 then Momentum.ground(S.cmc) end
 		Land.ground(controller, jump_keys, now, log)
 	else
 		if not S.in_air then
-			Air.takeoff(controller, s.air_keys)
+			Air.takeoff(controller, s.air_keys, s.momentum > 0 and S.cmc or nil, now)
 			if Land.takeoff(controller, jump_keys) then S.kept = S.kept + 1 end
 		end
 		if S.resync then
@@ -166,7 +173,7 @@ local function on_tick(controller)
 		end
 		S.in_air = true
 		local jumped = Air.update(controller, pawn, s.air_keys, s.chains * 2, s.speed,
-			s.volume / Settings.MAX_VOLUME, now, log)
+			s.volume / Settings.MAX_VOLUME, s.momentum, now, log)
 		S.air_jumps = S.air_jumps + jumped
 		if jumped > 0 and s.invulnerable > 0 then Guard.start(pawn, s.invulnerable, now, log) end
 		-- A press that made an air jump is not a jump to keep, when the two share a button.

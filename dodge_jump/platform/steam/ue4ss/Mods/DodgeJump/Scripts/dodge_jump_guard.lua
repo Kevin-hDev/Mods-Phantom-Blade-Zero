@@ -46,8 +46,11 @@ local function count(asc, class)
 end
 
 -- Every effect of the class, the game's own dodge's too: only when ours cannot be taken back by its handle.
+-- A call that goes through says nothing of what it removed (never run in the real game): the effects are counted
+-- again, and anything but none left is a failure.
 local function sweep(asc, class)
-	return (pcall(function() asc:RemoveActiveGameplayEffectBySourceEffect(class, nil, -1) end))
+	if not pcall(function() asc:RemoveActiveGameplayEffectBySourceEffect(class, nil, -1) end) then return false end
+	return count(asc, class) == 0
 end
 
 -- Takes the held effect back. While the game does not, the handle is kept and the next tick tries again.
@@ -89,12 +92,13 @@ local function apply(asc, class, seconds, now, log)
 		return false
 	end
 	-- An effect given, or maybe given, with no handle to take it back by must not stay: every effect of the class
-	-- goes.
+	-- goes. And the invulnerability is off from here: the next air jump would give one the same way, and take the
+	-- game's own dodge effect away with it each time.
+	G.off = true
 	if sweep(asc, class) then
 		once(log, "no handle", "an air jump's invulnerability may have been given without the handle that ends it "
-			.. "(%s): every effect of its kind was ended", why)
+			.. "(%s): every effect of its kind was ended, and air jumps give no more", why)
 	else
-		G.off = true
 		once(log, "left", "an air jump's invulnerability may have been given without the handle that ends it (%s): %s",
 			why, STAYS)
 	end
@@ -118,9 +122,9 @@ function M.start(pawn, seconds, now, log)
 			return true
 		end
 		-- Another pawn's is taken back first. While the game refuses, no second effect is given: only one handle
-		-- can be followed.
+		-- can be followed. And none once that removal has switched the invulnerability off.
 		remove(log)
-		if G.handle ~= nil then return false end
+		if G.handle ~= nil or G.off then return false end
 	end
 	local class, why = Objects.class(EFFECT, EFFECT_BASE)
 	if class == nil then

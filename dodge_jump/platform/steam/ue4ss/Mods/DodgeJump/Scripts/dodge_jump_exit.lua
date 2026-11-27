@@ -9,6 +9,7 @@
 -- more speed than the triple. At 1, nothing changes from 1.0.4 (the slowing comes after landing most of the time),
 -- and nothing is followed: at its neutral value, the setting reads nothing of the game in the air (the rate read back
 -- once per dodge and speed aside).
+-- With a speed kept from before the air jump (1.0.9, dodge_jump_momentum.lua), neither lowers it under that speed.
 -- Said once per dodge and speed: the rate the game reads back, and how long before landing the dodge ended.
 
 local U = require("dodge_jump_unreal")
@@ -36,8 +37,9 @@ M.CAP_AT_END = { true, false }
 local NAMES = { "double", "triple" }
 
 -- watch: the last dodge played, followed until landing. Its keys: m, which (1 double, 2 triple), rate, let_go (montage
--- seconds, or nil), cap (the most speed along the ground it keeps once the game lets go of it, or nil), ended (the
--- clock when it was seen ended, or nil), unanswered (true while the game gives no answer on it).
+-- seconds, or nil), cap (the most speed along the ground it keeps once the game lets go of it, or nil), kept (the
+-- speed from before the air jump it is not lowered under, or nil), ended (the clock when it was seen ended, or nil),
+-- unanswered (true while the game gives no answer on it).
 -- The *_said tables are keyed by dodge and speed: 2 dodges, 21 speeds at most (dodge_jump_settings.lua keeps tenths).
 local E = { watch = nil, rate_said = {}, end_said = {}, let_go_said = {}, cap_said = {}, no_follow = false,
 	no_position = false, gone = false, stop_failed = false, carry_failed = false }
@@ -58,8 +60,8 @@ local function once(flag, log, message)
 	log("%s; said once", message)
 end
 
--- A dodge just played at rate.
-function M.start(pawn, m, which, rate, log)
+-- A dodge just played at rate. kept: the speed along the ground the air jump keeps from before it, or nil.
+function M.start(pawn, m, which, rate, kept, log)
 	if E.rate_said[which] ~= rate then
 		E.rate_said[which] = rate
 		local read = nil
@@ -71,13 +73,14 @@ function M.start(pawn, m, which, rate, log)
 		E.watch = nil
 		return
 	end
+	local cap = M.CAP_AT_END[which] and M.CARRY * TRIPLE_SPEED_PER_RATE * rate or nil
 	E.watch = { m = m, which = which, rate = rate, let_go = M.LET_GO_AT[which],
-		cap = M.CAP_AT_END[which] and M.CARRY * TRIPLE_SPEED_PER_RATE * rate or nil, ended = nil }
+		cap = cap and math.max(cap, kept or 0), kept = kept, ended = nil }
 end
 
--- The speed along the ground times share, and no more than most (nil: no bound); up and down untouched. Returns the
--- speed along the ground before and after, or nothing when it is left as it is.
-local function lower(pawn, share, most, log)
+-- The speed along the ground times share, no more than most and no less than least (nil: no bound); up and down
+-- untouched. Returns the speed along the ground before and after, or nothing when it is left as it is.
+local function lower(pawn, share, most, least, log)
 	local vx, vy = nil, nil
 	pcall(function()
 		local v = pawn.CharacterMovement.Velocity
@@ -86,6 +89,7 @@ local function lower(pawn, share, most, log)
 	if vx ~= nil and vy ~= nil then
 		local along = math.sqrt(vx * vx + vy * vy)
 		if most ~= nil and along * share > most then share = most / along end
+		if least ~= nil and along * share < least then share = least / along end
 		if share >= 1 or along == 0 then return nil end
 		if pcall(function()
 			pawn:LaunchCharacter({ X = vx * share, Y = vy * share, Z = 0 }, true, false)
@@ -101,7 +105,7 @@ local function let_go(pawn, anim, w, pos, log)
 		once("stop_failed", log, "could not let go of a dodge before its slowing: it ends as the game plays it")
 		return
 	end
-	local from, to = lower(pawn, M.CARRY, nil, log)
+	local from, to = lower(pawn, M.CARRY, nil, w.kept, log)
 	if E.let_go_said[key(w)] then return end
 	E.let_go_said[key(w)] = true
 	log("%s jump at speed %g: let go at %.2f s of its dodge%s", NAMES[w.which], w.rate, pos,
@@ -110,7 +114,7 @@ end
 
 -- The game let go of a dodge in the air: no more speed along the ground than w.cap.
 local function cap(pawn, w, log)
-	local from, to = lower(pawn, 1, w.cap, log)
+	local from, to = lower(pawn, 1, w.cap, nil, log)
 	if from == nil or E.cap_said[key(w)] then return end
 	E.cap_said[key(w)] = true
 	log("%s jump at speed %g: ended in the air, its speed along the ground lowered from %.0f to %.0f",

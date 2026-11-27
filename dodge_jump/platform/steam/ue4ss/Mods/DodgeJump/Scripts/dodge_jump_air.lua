@@ -19,13 +19,15 @@
 -- (MoveProbe, 4 November 2026: a faster montage did not speed those up); here the montage's own motion carries the
 -- character, and a faster montage covers its own ground sooner (traces of 5 November 2026: about 530 units for the
 -- whole third dodge at 2, 2.5 and 3). The time in the air does not change, and what is left of it after the dodge
--- glides on: a faster jump goes farther. How the dodge ends: dodge_jump_exit.lua.
+-- glides on: a faster jump goes farther. How the dodge ends: dodge_jump_exit.lua. The speed it keeps from before:
+-- dodge_jump_momentum.lua.
 
 local U = require("dodge_jump_unreal")
 local Keys = require("dodge_jump_keys")
 local Objects = require("dodge_jump_objects")
 local Sound = require("dodge_jump_sound")
 local Exit = require("dodge_jump_exit")
+local Momentum = require("dodge_jump_momentum")
 
 local M = {}
 
@@ -52,10 +54,12 @@ function M.hold(controller, keys)
 	Keys.hold(controller, keys, A.down)
 end
 
--- Takeoff: the count starts over.
-function M.takeoff(controller, keys)
+-- Takeoff: the count starts over. cmc: the player's movement component when the air jumps keep the speed before
+-- them, nil otherwise.
+function M.takeoff(controller, keys, cmc, now)
 	A.count, A.played = 0, false
 	Exit.reset()
+	Momentum.takeoff(cmc, now)
 	M.hold(controller, keys)
 end
 
@@ -107,7 +111,7 @@ local function play(pawn, m, start_at, rate, log)
 	return section ~= nil and pcall(function() pawn:PlayAnimMontage(m, rate, section) end)
 end
 
-local function air_jump(pawn, rate, share, log)
+local function air_jump(pawn, rate, share, keep, log)
 	local which = A.count % 2 + 1
 	local m = montage(which)
 	if m == nil then
@@ -118,8 +122,10 @@ local function air_jump(pawn, rate, share, log)
 		return false
 	end
 	local turned_from = face_input(pawn, log)
+	-- Before the dodge plays: its first frame already moves at the speed kept.
+	local kept = keep > 0 and Momentum.stretch(pawn, m, which, rate, keep, log) or nil
 	local ok = play(pawn, m, M.START_AT[which], rate, log)
-	if ok then Exit.start(pawn, m, which, rate, log) end
+	if ok then Exit.start(pawn, m, which, rate, kept, log) else Momentum.release(log) end
 	-- A dodge the game refused: the character faces back the way it did, a turn without a jump reads as a glitch
 	-- (audit of 1.0.4, 4 November 2026).
 	if not ok and turned_from ~= nil then turn(pawn, turned_from) end
@@ -133,12 +139,12 @@ local function air_jump(pawn, rate, share, log)
 	return ok
 end
 
--- Each frame in the air, rate the dodges' speed and share their sound's volume (0 to 1). Returns the number of air
--- jumps made this frame.
-function M.update(controller, pawn, keys, max_jumps, rate, share, now, log)
+-- Each frame in the air, rate the dodges' speed, share their sound's volume (0 to 1) and keep the share of the speed
+-- before them they keep (0: none). Returns the number of air jumps made this frame.
+function M.update(controller, pawn, keys, max_jumps, rate, share, keep, now, log)
 	Exit.frame(pawn, now, log)
 	if not Keys.pressed(controller, keys, A.down) or A.count >= max_jumps then return 0 end
-	return air_jump(pawn, rate, share, log) and 1 or 0
+	return air_jump(pawn, rate, share, keep, log) and 1 or 0
 end
 
 -- Landing: true when a dodge of ours was still playing and has been stopped.
